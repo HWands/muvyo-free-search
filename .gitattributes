@@ -1,0 +1,5 @@
+# 签名是对文件原始字节做的，任何行尾转换都会导致验签失败。
+# 这些文件强制使用 LF，且不做文本转换。
+* text=auto eol=lf
+*.json text eol=lf
+*.sig -text
