@@ -1,14 +1,41 @@
 {
   "name": "HWands 的 Muvyo 插件仓库",
-  "sequence": 1,
+  "sequence": 4,
   "plugins": [
     {
-      "id": "hwands.free-search",
-      "name": "自由资源搜索",
-      "version": "1.1.0",
-      "description": "聚合 SeedHub、无极磁力、吴签磁力、电影港网四个来源的资源搜索。SeedHub 与吴签磁力的页面有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开；无极磁力与吴签磁力返回磁力；电影港网返回种子文件。",
+      "id": "hwands.dyg22",
+      "name": "电影港网",
+      "version": "1.0.0",
+      "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
       "author": "HWands",
-      "path": "plugins/hwands.free-search",
+      "path": "plugins/hwands.dyg22",
+      "api": 1
+    },
+    {
+      "id": "hwands.seedhub",
+      "name": "SeedHub",
+      "version": "1.0.0",
+      "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+      "author": "HWands",
+      "path": "plugins/hwands.seedhub",
+      "api": 1
+    },
+    {
+      "id": "hwands.wuji",
+      "name": "无极磁力",
+      "version": "1.0.0",
+      "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。",
+      "author": "HWands",
+      "path": "plugins/hwands.wuji",
+      "api": 1
+    },
+    {
+      "id": "hwands.wuqian",
+      "name": "吴签磁力",
+      "version": "1.0.0",
+      "description": "吴签磁力（wuqianso.org，镜像 wuqiandb.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+      "author": "HWands",
+      "path": "plugins/hwands.wuqian",
       "api": 1
     }
   ],

@@ -4,9 +4,14 @@
 
 ## 插件
 
-| 插件 ID | 名称 | 说明 |
-|---|---|---|
-| `hwands.free-search` | 自由资源搜索 | SeedHub（磁力）、无极磁力（磁力）、吴签磁力（磁力）、电影港网（种子）四站聚合搜索 |
+四个来源各自独立成插件，可按需只装其中几个：
+
+| 插件 ID | 名称 | 返回类型 | 是否需要 FlareSolverr |
+|---|---|---|---|
+| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点有 Cloudflare 验证） |
+| `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） |
+| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（站点有 Cloudflare 验证） |
+| `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） |
 
 插件 ID 使用作者证书命名空间 `hwands.`，与 GitHub 账号对应。
 
@@ -21,14 +26,20 @@ muvyo-free-search/
 ├── muvyo-signing.json        # 作者证书（被 .gitignore 忽略，绝不上传）
 ├── repo-signing.pem          # 仓库索引私钥（被 .gitignore 忽略，绝不上传）
 ├── src/                      # 源码，不上传
-│   └── hwands.free-search/
+│   ├── hwands.seedhub/
+│   ├── hwands.wuji/
+│   ├── hwands.wuqian/
+│   └── hwands.dyg22/
 │       ├── manifest.json
 │       ├── main.js
 │       └── README.md
 ├── index.json                # 签名后自动生成，上传
 ├── index.json.sig            # 仓库索引签名，上传
 └── plugins/                  # 签名产物，上传
-    └── hwands.free-search/
+    ├── hwands.seedhub/
+    ├── hwands.wuji/
+    ├── hwands.wuqian/
+    └── hwands.dyg22/
         ├── manifest.json
         ├── encrypted.json
         ├── README.md
@@ -45,21 +56,16 @@ muvyo-free-search/
 
 ```bash
 python -m pip install cryptography
-python mv_addon.py verify ./plugins/hwands.free-search    # 校验已签名插件
+for d in seedhub wuji wuqian dyg22; do python mv_addon.py verify ./plugins/hwands.$d; done
 ```
 
 ### 3. 签名插件
 
 ```bash
-python mv_addon.py sign ./src/hwands.free-search -o .
+for d in seedhub wuji wuqian dyg22; do python mv_addon.py sign ./src/hwands.$d -o .; done
 ```
 
-生成：
-
-```
-index.json
-plugins/hwands.free-search/{manifest.json,encrypted.json,README.md,signature.json}
-```
+每个插件生成 `plugins/<插件ID>/{manifest.json,encrypted.json,README.md,signature.json}` 并追加到 `index.json`。
 
 ### 4. 签名仓库索引
 
@@ -69,6 +75,8 @@ plugins/hwands.free-search/{manifest.json,encrypted.json,README.md,signature.jso
 python .claude/skills/muvyo-addon-publish/scripts/sign_index.py sign --key repo-signing.pem
 python .claude/skills/muvyo-addon-publish/scripts/sign_index.py verify
 ```
+
+> 注意：如果插件被移除，需手动从 `index.json` 的 `plugins` 数组里删掉对应条目，再重新签名索引。
 
 ### 5. 上传到 GitHub
 
@@ -84,17 +92,13 @@ plugins/
 README.md
 ```
 
-需要提交检查钩子时，在仓库目录执行一次 `git config core.hooksPath .githooks`。
-
 ### 6. 在 Muvyo 里安装
 
-「第三方插件 → 插件仓库」添加 `https://github.com/HWands/muvyo-free-search`，安装「自由资源搜索」，确认联网域名，填好 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。
-
-只想先在本机试用：签名时加 `--zip`，在 Muvyo 开发者页用「本地调试安装」上传 zip（7 天后自动失效）。
+「第三方插件 → 插件仓库」添加 `https://github.com/HWands/muvyo-free-search`，按需安装四个插件。SeedHub 和吴签磁力需要填 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上；无极磁力和电影港网无需配置。
 
 ## 更新插件
 
-改 `src/hwands.free-search/manifest.json` 里的 `version`（例如 `1.1.0` → `1.1.1`），重新执行第 3、4、5 步。
+改对应 `src/<插件ID>/manifest.json` 里的 `version`，重新执行第 3、4、5 步。
 
 ## 合规提醒
 

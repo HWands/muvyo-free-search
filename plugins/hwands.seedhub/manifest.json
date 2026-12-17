@@ -1,0 +1,69 @@
+{
+  "api": 1,
+  "id": "hwands.seedhub",
+  "name": "SeedHub",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "sidhub.cc",
+      "www.sidhub.cc",
+      "seedhub.cc",
+      "www.seedhub.cc"
+    ],
+    "flaresolverr": {
+      "help": "SeedHub 有 Cloudflare 验证，必须经你自己部署的 FlareSolverr 打开，例如 http://192.168.1.10:8191。"
+    }
+  },
+  "config": [
+    {
+      "key": "seedhub_movies",
+      "label": "影片数",
+      "type": "number",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "部",
+      "default": "2",
+      "help": "一次搜索最多打开几部影片详情页，每部都要经 FlareSolverr 打开一次。"
+    },
+    {
+      "key": "seedhub_results",
+      "label": "资源条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    }
+  ],
+  "settings": {
+    "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "sections": [
+      {
+        "title": "搜索设置",
+        "fields": [
+          "seedhub_movies",
+          "seedhub_results"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "magnet"
+      ],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "sidhub.cc",
+        "www.sidhub.cc"
+      ]
+    }
+  }
+}

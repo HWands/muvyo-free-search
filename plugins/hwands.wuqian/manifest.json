@@ -1,0 +1,59 @@
+{
+  "api": 1,
+  "id": "hwands.wuqian",
+  "name": "吴签磁力",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "吴签磁力（wuqianso.org，镜像 wuqiandb.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "wuqianso.org",
+      "www.wuqianso.org",
+      "wuqiandb.cc",
+      "www.wuqiandb.cc"
+    ],
+    "flaresolverr": {
+      "help": "吴签磁力的搜索页和详情页都有 Cloudflare 验证，必须经你自己部署的 FlareSolverr 打开，例如 http://192.168.1.10:8191。"
+    }
+  },
+  "config": [
+    {
+      "key": "wuqian_results",
+      "label": "资源条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    }
+  ],
+  "settings": {
+    "description": "吴签磁力（wuqianso.org，镜像 wuqiandb.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "sections": [
+      {
+        "title": "搜索设置",
+        "fields": [
+          "wuqian_results"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "magnet"
+      ],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "wuqianso.org",
+        "www.wuqianso.org",
+        "wuqiandb.cc",
+        "www.wuqiandb.cc"
+      ]
+    }
+  }
+}

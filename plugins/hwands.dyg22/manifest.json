@@ -1,0 +1,64 @@
+{
+  "api": 1,
+  "id": "hwands.dyg22",
+  "name": "电影港网",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "m.dyg22.com",
+      "www.dyg22.com",
+      "dl01.dyg22.com"
+    ],
+    "flaresolverr": {
+      "help": "电影港网默认直连；若你的网络里被拦截，可填 FlareSolverr 地址并打开下方「经 FlareSolverr 访问」开关。"
+    }
+  },
+  "config": [
+    {
+      "key": "dyg22_results",
+      "label": "资源条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    },
+    {
+      "key": "use_fs_all",
+      "label": "经 FlareSolverr 访问",
+      "type": "bool",
+      "default": "false",
+      "help": "仅在直连被拦截时打开，会明显变慢。需先填 FlareSolverr 地址。"
+    }
+  ],
+  "settings": {
+    "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "sections": [
+      {
+        "title": "搜索设置",
+        "fields": [
+          "dyg22_results",
+          "use_fs_all"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "torrent"
+      ],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "m.dyg22.com",
+        "www.dyg22.com"
+      ]
+    }
+  }
+}
