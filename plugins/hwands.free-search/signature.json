@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "certificate": {
+  "certificate": {
+   "aud": "mediavault-addon-author",
+   "version": 1,
+   "serial": 35,
+   "author_id": "gh-110729537",
+   "author": "HWands",
+   "namespace": "hwands",
+   "public_key": "8qiv9MGvKKINa+x8lMpbysIto+8dYegvgbnSJZbi0w8=",
+   "issued_at": 1797512717,
+   "expires_at": 1829048717,
+   "content_key": "lGh+jsCBEm1lVJmRWXn5vmCtP0YIVDhlFD/ArxhGgmI=",
+   "content_key_version": 1,
+   "installation_key": "4wcDWcyOLllr/CWgVWjVPQsz2HRPDs9y6QYTCVzyO9k="
+  },
+  "signature": "yqRRgDkTRp8gC8eg89+LJGqokHM8DuZdPCcVdCXvc4utrcA0ihsXI1H0sycbdjPgqVZ6tbjKh4pAhLSRdDXPDQ=="
+ },
+ "payload": {
+  "plugin_id": "hwands.free-search",
+  "version": "1.1.0",
+  "files": {
+   "README.md": "ee28115c6e4e2a3c25dc94cd8965270967f6fb5dcbab8ad7f490b8d6f6ef6d53",
+   "encrypted.json": "309caeab8b84d22af89aef4ddbf418cbccdf42b1288df445fbc6022b7b375fc4",
+   "manifest.json": "b8f58f57791b4e82dca70ce8645159afb2eee896a61daf2c17c5a72a48ef6a3b"
+  }
+ },
+ "signature": "gwi9AvvpCC8AhBQhgpbVGbYojMkUE2Y+2DTLsDsBKNM3o9ILgITyQec/hsSc2u3TqvPaGi5IslSojncPbiIVBQ=="
+}

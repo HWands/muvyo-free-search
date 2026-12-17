@@ -1,0 +1,150 @@
+{
+  "api": 1,
+  "id": "hwands.free-search",
+  "name": "自由资源搜索",
+  "version": "1.1.0",
+  "author": "HWands",
+  "description": "聚合 SeedHub、无极磁力、吴签磁力、电影港网四个来源的资源搜索。SeedHub 与吴签磁力的页面有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开；无极磁力与吴签磁力返回磁力；电影港网返回种子文件。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "sidhub.cc",
+      "www.sidhub.cc",
+      "seedhub.cc",
+      "www.seedhub.cc",
+      "0cili.com",
+      "wuqianso.org",
+      "www.wuqianso.org",
+      "wuqiandb.cc",
+      "www.wuqiandb.cc",
+      "m.dyg22.com",
+      "www.dyg22.com",
+      "dl01.dyg22.com"
+    ],
+    "flaresolverr": {
+      "help": "SeedHub 和吴签磁力都有 Cloudflare 验证，必须经你自己部署的 FlareSolverr 打开，例如 http://192.168.1.10:8191。电影港网和无极磁力默认直连。"
+    }
+  },
+  "config": [
+    {
+      "key": "enable_seedhub",
+      "label": "启用 SeedHub",
+      "type": "bool",
+      "default": "true",
+      "help": "需要填写 FlareSolverr 地址，否则该来源会自动跳过。"
+    },
+    {
+      "key": "enable_wuji",
+      "label": "启用无极磁力",
+      "type": "bool",
+      "default": "true"
+    },
+    {
+      "key": "enable_wuqian",
+      "label": "启用吴签磁力",
+      "type": "bool",
+      "default": "true",
+      "help": "需要填写 FlareSolverr 地址，否则该来源会自动跳过。"
+    },
+    {
+      "key": "enable_dyg22",
+      "label": "启用电影港网",
+      "type": "bool",
+      "default": "true"
+    },
+    {
+      "key": "seedhub_movies",
+      "label": "SeedHub 影片数",
+      "type": "number",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "部",
+      "default": "2",
+      "help": "一次搜索最多打开几部影片的详情页，每部都要经 FlareSolverr 打开一次。"
+    },
+    {
+      "key": "seedhub_results",
+      "label": "SeedHub 资源数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    },
+    {
+      "key": "wuji_results",
+      "label": "无极磁力条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "30"
+    },
+    {
+      "key": "wuqian_results",
+      "label": "吴签磁力条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    },
+    {
+      "key": "dyg22_results",
+      "label": "电影港网条数",
+      "type": "number",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "unit": "条",
+      "default": "20"
+    },
+    {
+      "key": "use_fs_all",
+      "label": "全部走 FlareSolverr",
+      "type": "bool",
+      "default": "false",
+      "help": "当无极磁力或电影港网在你的网络里被拦截时打开。吴签磁力无论此开关如何都走 FlareSolverr。会明显变慢。"
+    }
+  ],
+  "settings": {
+    "description": "资源搜索插件：SeedHub（磁力）、无极磁力（磁力）、吴签磁力（磁力）、电影港网（种子）。\n\n安装后请先在下面填好 FlareSolverr 地址，并把插件的「单次执行时限」调到 180 秒以上。SeedHub 和吴签磁力经浏览器求解较慢是正常现象。",
+    "sections": [
+      {
+        "title": "来源开关",
+        "fields": ["enable_seedhub", "enable_wuji", "enable_wuqian", "enable_dyg22"]
+      },
+      {
+        "title": "结果数量",
+        "fields": ["seedhub_movies", "seedhub_results", "wuji_results", "wuqian_results", "dyg22_results"]
+      },
+      {
+        "title": "网络",
+        "fields": ["use_fs_all"]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": ["magnet", "torrent"],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "sidhub.cc",
+        "www.sidhub.cc",
+        "0cili.com",
+        "wuqianso.org",
+        "www.wuqianso.org",
+        "wuqiandb.cc",
+        "www.wuqiandb.cc",
+        "m.dyg22.com",
+        "www.dyg22.com"
+      ]
+    }
+  }
+}

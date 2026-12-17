@@ -1,0 +1,16 @@
+{
+  "name": "HWands 的 Muvyo 插件仓库",
+  "sequence": 1,
+  "plugins": [
+    {
+      "id": "hwands.free-search",
+      "name": "自由资源搜索",
+      "version": "1.1.0",
+      "description": "聚合 SeedHub、无极磁力、吴签磁力、电影港网四个来源的资源搜索。SeedHub 与吴签磁力的页面有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开；无极磁力与吴签磁力返回磁力；电影港网返回种子文件。",
+      "author": "HWands",
+      "path": "plugins/hwands.free-search",
+      "api": 1
+    }
+  ],
+  "public_key": "8pL2JvKobVoWdxnfvK8J6hWt3+s+Y8RLAwTiKHqX4uY="
+}
