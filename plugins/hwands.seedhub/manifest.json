@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "HWands",
   "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
   "min_mv_version": "3.13.0",
@@ -11,7 +11,9 @@
       "sidhub.cc",
       "www.sidhub.cc",
       "seedhub.cc",
-      "www.seedhub.cc"
+      "www.seedhub.cc",
+      "cdn.jsdelivr.net",
+      "raw.githubusercontent.com"
     ],
     "flaresolverr": {
       "help": "SeedHub 有 Cloudflare 验证，必须经你自己部署的 FlareSolverr 打开，例如 http://192.168.1.10:8191。"

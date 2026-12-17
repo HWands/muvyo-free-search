@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-17T14:06:37Z",
+  "description": "站点域名配置。插件运行时从 CDN 读取本文件的 current 字段；GitHub Actions 每周巡检并在确认失效时切换候选域名。",
+  "sites": {
+    "hwands.seedhub": {
+      "name": "SeedHub",
+      "current": "https://www.sidhub.cc",
+      "auto_switch": false,
+      "candidates": [
+        "https://www.sidhub.cc",
+        "https://sidhub.cc"
+      ],
+      "probe_path": "/",
+      "allowed_hosts": [
+        "sidhub.cc",
+        "www.sidhub.cc"
+      ],
+      "expect": [
+        "/movies/",
+        "link_start",
+        "SeedHub"
+      ],
+      "status": "down",
+      "last_check": "2026-12-17T14:06:31Z",
+      "note": "站点有 Cloudflare 且 GitHub 出口常遇 TLS 拦截，巡检只记录状态，不自动切换。"
+    },
+    "hwands.wuji": {
+      "name": "无极磁力",
+      "current": "https://0cili.com",
+      "auto_switch": false,
+      "candidates": [
+        "https://0cili.com"
+      ],
+      "probe_path": "/search?q=test",
+      "allowed_hosts": [
+        "0cili.com",
+        "www.0cili.com"
+      ],
+      "expect": [
+        "result-title",
+        "search?q=",
+        "无极"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-17T14:06:32Z",
+      "note": "GitHub 出口访问会返回 403，并不代表站点失效；巡检只记录状态，不自动切换。"
+    },
+    "hwands.wuqian": {
+      "name": "吴签磁力",
+      "current": "https://wuqianso.org",
+      "auto_switch": true,
+      "candidates": [
+        "https://wuqianso.org",
+        "https://wuqiandb.cc"
+      ],
+      "probe_path": "/search?keyword=test",
+      "allowed_hosts": [
+        "wuqianso.org",
+        "www.wuqianso.org",
+        "wuqiandb.cc",
+        "www.wuqiandb.cc"
+      ],
+      "expect": [
+        "panel-title",
+        "keyword",
+        "detail/",
+        "吴签"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-17T14:06:33Z",
+      "note": "旧域名 wuqianqc.top 已跳转到广告站，永不列为候选。仅在主站确认失效且镜像可用时切换。"
+    },
+    "hwands.dyg22": {
+      "name": "电影港网",
+      "current": "https://www.dyg22.com",
+      "auto_switch": true,
+      "candidates": [
+        "https://www.dyg22.com",
+        "https://m.dyg22.com"
+      ],
+      "probe_path": "/search.php?s=test",
+      "allowed_hosts": [
+        "dyg22.com",
+        "www.dyg22.com",
+        "m.dyg22.com"
+      ],
+      "expect": [
+        "item-list",
+        "search.php",
+        "电影港"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-17T14:06:37Z",
+      "note": "m.dyg22.com 会自动跳转到 www.dyg22.com；两个域名都作为候选。"
+    }
+  }
+}

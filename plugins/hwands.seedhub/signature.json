@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.seedhub",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "files": {
    "README.md": "babcb02da5a938c0de8da9b248963e8d0fbd8bda4912422050fc30df49fa0d8b",
-   "encrypted.json": "23d9898b2a927fdb6f46d05274b9f15843b3dd99d7dc9a473076eb413889bbe5",
-   "manifest.json": "dc696112830830fa1788a00b5d73c6a4c7240a058c8e723b5da7a5dd3b00e9d0"
+   "encrypted.json": "112556e360b35f923f1b4e8000984dd9f547662b8904550f8d32761c0e71f2f8",
+   "manifest.json": "acddfb9f97e63dcb68818baa4e0faf4e0e828ed2d12b021e664c12fa164daaea"
   }
  },
- "signature": "4lO0XaZIyZhwkrC1UBLzL3I7QXa1hPjTBs8dC9bqJqB9Ut67KO9Jx/66fDgKbKq97BxzbG3NP6Jl025tWWu/Bg=="
+ "signature": "zmxQ4VUNUfdBywteVlVXtMRx7o2OCS6V9sueXfQ4nCkQTpW+1dyI3fNxvNBGc0btDUp/BgxosFijuKfIPhO4Bw=="
 }

@@ -2,13 +2,16 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "HWands",
   "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
-      "0cili.com"
+      "0cili.com",
+      "www.0cili.com",
+      "cdn.jsdelivr.net",
+      "raw.githubusercontent.com"
     ],
     "flaresolverr": {
       "help": "无极磁力默认直连；若你的网络里被拦截，可填 FlareSolverr 地址并打开下方「经 FlareSolverr 访问」开关。"

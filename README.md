@@ -22,6 +22,9 @@ muvyo-free-search/
 ├── .gitignore                # 忽略 src/、签名凭据、签名脚本、仓库私钥
 ├── .githooks/pre-commit      # 提交检查：拦住源码和私钥
 ├── .claude/                  # 官方发布 skill 与索引签名脚本
+├── .github/workflows/        # 每周站点巡检工作流
+├── scripts/check_sites.py    # 巡检脚本（Python 标准库）
+├── sites.json                # 站点域名配置，插件运行时读取，上传
 ├── mv_addon.py               # 官方签名脚本（被 .gitignore 忽略，不上传）
 ├── muvyo-signing.json        # 作者证书（被 .gitignore 忽略，绝不上传）
 ├── repo-signing.pem          # 仓库索引私钥（被 .gitignore 忽略，绝不上传）
@@ -45,6 +48,20 @@ muvyo-free-search/
         ├── README.md
         └── signature.json
 ```
+
+## 站点自动巡检与替换
+
+`sites.json` 是四个插件共用的域名配置。插件在搜索时会从 CDN 读取其中的 `current` 字段（一小时缓存），读不到则使用内置域名，因此**已经安装的插件无需重装就能跟随域名切换**。
+
+- GitHub Actions 每周一 03:00（北京时间）巡检一次，也可在仓库 Actions 页面手动点 **Run workflow**。
+- 只有确认主域名失效（连接失败、404/410、跳到非白名单域名、页面特征不符），且候选域名探测正常时，才会自动改写 `sites.json` 的 `current` 并提交。
+- 403/429、Cloudflare 验证页、5xx 一律判定为"被拦截"而不是"失效"，不会触发切换，避免误切到广告站或假站。
+- 目前启用自动切换的是吴签磁力（`wuqianso.org` / `wuqiandb.cc`）和电影港网（`www.dyg22.com` / `m.dyg22.com`）。SeedHub 和无极磁力只在巡检结果里记录状态，不自动切换。
+- 旧的吴签域名 `wuqianqc.top` 已跳转到广告站，永不作为候选。
+
+要新增备用域名，编辑 `sites.json` 中对应插件的 `candidates` 和 `allowed_hosts`。如果新域名不在插件清单的 `permissions.domains` 白名单里，还需要修改源码、升版本并重新签名发布，否则插件沙箱会拦截该域名的请求。
+
+> 1.1.0 版加入了远程配置读取能力。已安装 1.0.0 的用户需要在 Muvyo 里更新一次插件，之后域名切换才会自动生效。
 
 ## 发布步骤（已由助手完成签名，以下是复核/更新用）
 
