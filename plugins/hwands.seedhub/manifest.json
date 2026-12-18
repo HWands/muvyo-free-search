@@ -2,21 +2,21 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": "HWands",
-  "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。优先直连裸域，遇到 Cloudflare 验证时才用你自己部署的 FlareSolverr。",
+  "description": "SeedHub 资源搜索，返回磁力链接。旧域 www.sidhub.cc 已失效，现使用 www.seedhub.cc 并支持多域名回退；站点在 Cloudflare 后，需配置你自己的 FlareSolverr。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
+      "www.seedhub.cc",
+      "seedhub.cc",
       "sidhub.cc",
       "www.sidhub.cc",
-      "seedhub.cc",
-      "www.seedhub.cc",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "可选兜底：直连裸域遇到 Cloudflare 验证时才需要，填你部署的 FlareSolverr 地址，例如 http://192.168.1.10:8191。"
+      "help": "站点已启用 Cloudflare 验证，需要填写你部署的 FlareSolverr 地址（例如 http://192.168.8.242:8191，不带 /v1），并把单次执行时限调到 180 秒以上。"
     }
   },
   "config": [
@@ -43,7 +43,7 @@
     }
   ],
   "settings": {
-    "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。优先直连裸域，无需任何配置；只有站点启用 Cloudflare 验证时才会用到 FlareSolverr（可选兜底）。\n\n如直连偶发失败，可在下方填 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "description": "SeedHub 资源搜索，返回磁力链接。旧域 www.sidhub.cc 已失效，现使用 www.seedhub.cc 并内置多域名回退。\n\n站点已启用 Cloudflare 验证，请在下方填写你的 FlareSolverr 地址（例如 http://192.168.8.242:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上，否则搜索会失败。",
     "sections": [
       {
         "title": "搜索设置",
@@ -63,6 +63,8 @@
       "resolve": true,
       "resolve_cost": "none",
       "link_hosts": [
+        "www.seedhub.cc",
+        "seedhub.cc",
         "sidhub.cc",
         "www.sidhub.cc"
       ]
