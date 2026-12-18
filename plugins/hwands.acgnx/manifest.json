@@ -1,0 +1,57 @@
+{
+  "api": 1,
+  "id": "hwands.acgnx",
+  "name": "ACGNX 末日动漫",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，从详情页 URL 提取 infohash 直接返回磁力，无需配置下载器。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "share.acgnx.se",
+      "share.acgnx.net",
+      "share.acgnx.cc",
+      "acgnx.se",
+      "cdn.jsdelivr.net",
+      "raw.githubusercontent.com"
+    ]
+  },
+  "config": [
+    {
+      "key": "acgnx_results",
+      "label": "资源条数",
+      "type": "number",
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "unit": "条",
+      "default": "80"
+    }
+  ],
+  "settings": {
+    "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。\n\n注：该站域名时有变动，插件会自动尝试 .se / .net / .cc 三个域名。若长期搜不到，可能是站点更换了结构，等待插件更新。",
+    "sections": [
+      {
+        "title": "搜索设置",
+        "fields": [
+          "acgnx_results"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "magnet"
+      ],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "share.acgnx.se",
+        "share.acgnx.net",
+        "share.acgnx.cc"
+      ]
+    }
+  }
+}

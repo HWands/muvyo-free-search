@@ -5,11 +5,11 @@
   "sites": {
     "hwands.seedhub": {
       "name": "SeedHub",
-      "current": "https://www.sidhub.cc",
+      "current": "https://sidhub.cc",
       "auto_switch": false,
       "candidates": [
-        "https://www.sidhub.cc",
-        "https://sidhub.cc"
+        "https://sidhub.cc",
+        "https://www.sidhub.cc"
       ],
       "probe_path": "/",
       "allowed_hosts": [
@@ -21,9 +21,9 @@
         "link_start",
         "SeedHub"
       ],
-      "status": "down",
-      "last_check": "2026-12-17T14:06:31Z",
-      "note": "站点有 Cloudflare 且 GitHub 出口常遇 TLS 拦截，巡检只记录状态，不自动切换。"
+      "status": "ok",
+      "last_check": "2026-12-18T00:00:00Z",
+      "note": "裸域 sidhub.cc 实测可直连、无 Cloudflare；www 域挂 CF。插件优先直连裸域、遇验证再退回 FlareSolverr。GitHub 出口常遇 TLS 拦截，巡检只记录状态，不自动切换。"
     },
     "hwands.wuji": {
       "name": "无极磁力",
@@ -70,6 +70,72 @@
       "status": "ok",
       "last_check": "2026-12-17T14:06:33Z",
       "note": "旧域名 wuqianqc.top 已跳转到广告站，永不列为候选。仅在主站确认失效且镜像可用时切换。"
+    },
+    "hwands.dmhy": {
+      "name": "动漫花园",
+      "current": "https://share.dmhy.org",
+      "auto_switch": false,
+      "candidates": [
+        "https://share.dmhy.org"
+      ],
+      "probe_path": "/topics/list?keyword=test",
+      "allowed_hosts": [
+        "share.dmhy.org",
+        "dmhy.org"
+      ],
+      "expect": [
+        "topic_list",
+        "topics/view",
+        "dmhy"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-18T00:00:00Z",
+      "note": "列表页直接带 magnet，插件返回纯磁力；巡检只记录状态。"
+    },
+    "hwands.mikan": {
+      "name": "蜜柑计划",
+      "current": "https://mikanani.me",
+      "auto_switch": false,
+      "candidates": [
+        "https://mikanani.me"
+      ],
+      "probe_path": "/Home/Search?searchstr=test",
+      "allowed_hosts": [
+        "mikanani.me",
+        "www.mikanani.me"
+      ],
+      "expect": [
+        "Download/",
+        "Home/Episode",
+        ".torrent"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-18T00:00:00Z",
+      "note": "下载链接文件名是 40 位 infohash，插件据此构造磁力；偶有 CF，可走 FlareSolverr。"
+    },
+    "hwands.acgnx": {
+      "name": "ACGNX 末日动漫",
+      "current": "https://share.acgnx.se",
+      "auto_switch": false,
+      "candidates": [
+        "https://share.acgnx.se",
+        "https://share.acgnx.net",
+        "https://share.acgnx.cc"
+      ],
+      "probe_path": "/search/test",
+      "allowed_hosts": [
+        "share.acgnx.se",
+        "share.acgnx.net",
+        "share.acgnx.cc",
+        "acgnx.se"
+      ],
+      "expect": [
+        "/show-",
+        ".html"
+      ],
+      "status": "unknown",
+      "last_check": "2026-12-18T00:00:00Z",
+      "note": "详情页 URL 含 40 位 infohash，插件构造磁力。开发环境无法访问实测，结构按公开来源编写；三个域名轮流尝试。巡检只记录状态。"
     },
     "hwands.dyg22": {
       "name": "电影港网",

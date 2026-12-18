@@ -1,7 +1,25 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 8,
+ "sequence": 12,
  "plugins": [
+  {
+   "id": "hwands.acgnx",
+   "name": "ACGNX 末日动漫",
+   "version": "1.0.0",
+   "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，从详情页 URL 提取 infohash 直接返回磁力，无需配置下载器。",
+   "author": "HWands",
+   "path": "plugins/hwands.acgnx",
+   "api": 1
+  },
+  {
+   "id": "hwands.dmhy",
+   "name": "动漫花园",
+   "version": "1.0.0",
+   "description": "动漫花园（share.dmhy.org）资源搜索，直接返回磁力链接，无需配置下载器。",
+   "author": "HWands",
+   "path": "plugins/hwands.dmhy",
+   "api": 1
+  },
   {
    "id": "hwands.dyg22",
    "name": "电影港网",
@@ -12,10 +30,19 @@
    "api": 1
   },
   {
+   "id": "hwands.mikan",
+   "name": "蜜柑计划",
+   "version": "1.0.0",
+   "description": "蜜柑计划（mikanani.me）资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。",
+   "author": "HWands",
+   "path": "plugins/hwands.mikan",
+   "api": 1
+  },
+  {
    "id": "hwands.seedhub",
    "name": "SeedHub",
-   "version": "1.1.0",
-   "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+   "version": "1.1.1",
+   "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。优先直连裸域，遇到 Cloudflare 验证时才用你自己部署的 FlareSolverr。",
    "author": "HWands",
    "path": "plugins/hwands.seedhub",
    "api": 1

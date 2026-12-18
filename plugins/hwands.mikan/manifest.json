@@ -1,0 +1,53 @@
+{
+  "api": 1,
+  "id": "hwands.mikan",
+  "name": "蜜柑计划",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "蜜柑计划（mikanani.me）资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "mikanani.me",
+      "www.mikanani.me",
+      "cdn.jsdelivr.net",
+      "raw.githubusercontent.com"
+    ]
+  },
+  "config": [
+    {
+      "key": "mikan_results",
+      "label": "资源条数",
+      "type": "number",
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "unit": "条",
+      "default": "80"
+    }
+  ],
+  "settings": {
+    "description": "蜜柑计划（mikanani.me）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。",
+    "sections": [
+      {
+        "title": "搜索设置",
+        "fields": [
+          "mikan_results"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "magnet"
+      ],
+      "supports_tmdb": false,
+      "resolve": true,
+      "resolve_cost": "none",
+      "link_hosts": [
+        "mikanani.me"
+      ]
+    }
+  }
+}
