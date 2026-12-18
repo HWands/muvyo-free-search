@@ -8,17 +8,17 @@
 
 | 插件 ID | 名称 | 返回类型 | 是否需要 FlareSolverr | 版本 |
 |---|---|---|---|---|
-| `hwands.seedhub` | SeedHub | 磁力 | 可选兜底（优先直连裸域） | 1.1.1 |
-| `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.0 |
-| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（站点有 Cloudflare 验证） | 1.1.0 |
-| `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.0 |
-| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 可选兜底 | 1.0.0 |
-| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 可选兜底 | 1.0.0 |
-| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 可选兜底 | 1.0.0 |
+| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点已启用 Cloudflare，直连兜底） | 1.1.2 |
+| `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.1 |
+| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（站点有 Cloudflare 验证） | 1.1.1 |
+| `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.1 |
+| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 可选兜底 | 1.0.1 |
+| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 可选兜底 | 1.0.1 |
+| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 可选兜底 | 1.1.0 |
 
 插件 ID 使用作者证书命名空间 `hwands.`，与 GitHub 账号对应。
 
-> **纯磁力插件**（动漫花园 / 蜜柑计划 / ACGNX）结果直接带磁力，点「离线下载」即可提交到 115 等网盘，**不需要 BT 下载器**。电影港网只提供种子，需走 BT 下载器。SeedHub 1.1.1 起优先直连裸域 `sidhub.cc`（无 Cloudflare），只有遇到验证页才用 FlareSolverr。
+> **纯磁力插件**（动漫花园 / 蜜柑计划 / ACGNX）结果直接带磁力，点「离线下载」即可提交到 115 等网盘，**不需要 BT 下载器**。电影港网只提供种子，需走 BT 下载器。SeedHub 站点现已启用 Cloudflare，直连失败时自动走 FlareSolverr。
 
 ## 目录结构
 

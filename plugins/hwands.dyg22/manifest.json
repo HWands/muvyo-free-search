@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.dyg22",
   "name": "电影港网",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "HWands",
   "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
   "min_mv_version": "3.13.0",

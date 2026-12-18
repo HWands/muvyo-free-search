@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.acgnx",
   "name": "ACGNX 末日动漫",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "HWands",
   "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，从详情页 URL 提取 infohash 直接返回磁力，无需配置下载器。",
   "min_mv_version": "3.13.0",
@@ -14,7 +14,10 @@
       "acgnx.se",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
-    ]
+    ],
+    "flaresolverr": {
+      "help": "末日动漫在部分网络下直连会失败；如遇搜索失败，可在设置里填你部署的 FlareSolverr 地址作为兜底，例如 http://192.168.1.10:8191。"
+    }
   },
   "config": [
     {

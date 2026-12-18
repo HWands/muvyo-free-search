@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.dmhy",
   "name": "动漫花园",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "HWands",
   "description": "动漫花园（share.dmhy.org）资源搜索，直接返回磁力链接，无需配置下载器。",
   "min_mv_version": "3.13.0",
@@ -12,7 +12,10 @@
       "dmhy.org",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
-    ]
+    ],
+    "flaresolverr": {
+      "help": "动漫花园在部分网络下直连会失败；如遇搜索失败，可在设置里填你部署的 FlareSolverr 地址作为兜底，例如 http://192.168.1.10:8191。"
+    }
   },
   "config": [
     {

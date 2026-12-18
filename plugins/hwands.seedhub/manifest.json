@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "HWands",
   "description": "SeedHub（sidhub.cc）资源搜索，返回磁力链接。优先直连裸域，遇到 Cloudflare 验证时才用你自己部署的 FlareSolverr。",
   "min_mv_version": "3.13.0",

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.mikan",
   "name": "蜜柑计划",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "HWands",
   "description": "蜜柑计划（mikanani.me）资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。",
   "min_mv_version": "3.13.0",
@@ -12,7 +12,10 @@
       "www.mikanani.me",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
-    ]
+    ],
+    "flaresolverr": {
+      "help": "蜜柑计划在部分网络下直连会失败；如遇搜索失败，可在设置里填你部署的 FlareSolverr 地址作为兜底，例如 http://192.168.1.10:8191。"
+    }
   },
   "config": [
     {
