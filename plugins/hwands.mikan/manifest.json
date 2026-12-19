@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.mikan",
   "name": "蜜柑计划",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "HWands",
   "description": "蜜柑计划资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。默认使用官方国内直连域名 mikanime.tv，无需代理；主站 mikanani.me 需在 Muvyo 里配置系统代理后才能访问。",
   "min_mv_version": "3.13.0",
@@ -55,5 +55,5 @@
       ]
     }
   },
-  "release_notes": "1.1.0：新增官方国内直连域名 mikanime.tv，搜索改走 RSS 接口，不需要代理；主站 mikanani.me 作为备用，仅在 Muvyo 配置了系统代理时可用。"
+  "release_notes": "1.1.1：安全加固。远程配置、换链令牌和链接解析给出的地址必须属于本站名单内的域名，否则不再请求；正常搜索与解析资源不受影响"
 }

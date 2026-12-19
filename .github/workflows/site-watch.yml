@@ -15,10 +15,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: 检出仓库
-        uses: actions/checkout@v4
+        # 固定到具体提交（对应 v4），升级时把 SHA 与注释里的版本一起改
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # 巡检脚本会访问外部站点，不在仓库配置里保留令牌；推送那一步再单独传入
+          persist-credentials: false
 
       - name: 设置 Python
-        uses: actions/setup-python@v5
+        # 固定到具体提交（对应 v5）
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
 
@@ -37,4 +42,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sites.json
           git commit -m "chore: 站点巡检更新 $(date -u +%Y-%m-%d)"
-          git push
+          # 令牌只在这一条命令里使用，不写入仓库配置
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64 -w0)" push

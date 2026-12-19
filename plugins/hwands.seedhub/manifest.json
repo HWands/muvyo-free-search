@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "HWands",
   "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
   "min_mv_version": "3.13.0",
@@ -10,8 +10,6 @@
     "domains": [
       "www.seedhub.cc",
       "seedhub.cc",
-      "sidhub.cc",
-      "www.sidhub.cc",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
     ],
@@ -64,11 +62,9 @@
       "resolve_cost": "none",
       "link_hosts": [
         "www.seedhub.cc",
-        "seedhub.cc",
-        "sidhub.cc",
-        "www.sidhub.cc"
+        "seedhub.cc"
       ]
     }
   },
-  "release_notes": "1.2.0：直连遇到验证页时自动改用 FlareSolverr，并复用验证结果加快详情页；未填写 FlareSolverr 地址或验证未通过时，搜索会明确提示原因，不再静默返回空结果。"
+  "release_notes": "1.2.1：安全加固。远程配置、换链令牌和链接解析给出的地址必须属于本站名单内的域名，否则不再请求；正常搜索与解析资源不受影响；同时移除已失效的旧域名 sidhub.cc"
 }

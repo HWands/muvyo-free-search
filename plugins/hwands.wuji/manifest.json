@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "HWands",
   "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。",
   "min_mv_version": "3.13.0",
@@ -60,5 +60,6 @@
         "0cili.com"
       ]
     }
-  }
+  },
+  "release_notes": "1.1.2：安全加固。远程配置、换链令牌和链接解析给出的地址必须属于本站名单内的域名，否则不再请求；正常搜索与解析资源不受影响"
 }

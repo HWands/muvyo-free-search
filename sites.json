@@ -9,15 +9,12 @@
       "auto_switch": false,
       "candidates": [
         "https://www.seedhub.cc",
-        "https://seedhub.cc",
-        "https://sidhub.cc"
+        "https://seedhub.cc"
       ],
       "probe_path": "/",
       "allowed_hosts": [
         "www.seedhub.cc",
-        "seedhub.cc",
-        "sidhub.cc",
-        "www.sidhub.cc"
+        "seedhub.cc"
       ],
       "expect": [
         "/movies/",
@@ -26,7 +23,7 @@
       ],
       "status": "ok",
       "last_check": "2026-12-18T23:55:00Z",
-      "note": "旧域 www.sidhub.cc 已权威 NXDOMAIN，无法复活；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。"
+      "note": "旧域 www.sidhub.cc 已 NXDOMAIN，过期后可能被他人注册，已从候选、白名单和插件名单中移除；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。"
     },
     "hwands.wuji": {
       "name": "无极磁力",

@@ -8,13 +8,13 @@
 
 | 插件 ID | 名称 | 返回类型 | 是否需要 FlareSolverr | 版本 |
 |---|---|---|---|---|
-| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点全站受 Cloudflare 人机验证保护） | 1.2.0 |
-| `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.1 |
-| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（通过一次后约 30 分钟内不再调用） | 1.3.0 |
-| `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.1 |
-| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 不需要（主站打不开时自动改用 AnimeGarden 镜像） | 1.2.0 |
-| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 不需要（默认走国内直连域名） | 1.1.0 |
-| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 需要（站点有浏览器验证） | 1.2.0 |
+| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点全站受 Cloudflare 人机验证保护） | 1.2.1 |
+| `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.2 |
+| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（通过一次后约 30 分钟内不再调用） | 1.3.1 |
+| `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.2 |
+| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 不需要（主站打不开时自动改用 AnimeGarden 镜像） | 1.2.1 |
+| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 不需要（默认走国内直连域名） | 1.1.1 |
+| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 需要（站点有浏览器验证） | 1.2.1 |
 
 插件 ID 使用作者证书命名空间 `hwands.`，与 GitHub 账号对应。
 
