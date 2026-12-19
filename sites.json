@@ -70,9 +70,9 @@
         "detail/",
         "吴签"
       ],
-      "status": "blocked",
-      "last_check": "2026-12-17T14:06:33Z",
-      "note": "2026-12-19 实测：wuqianso.org 与 wuqiandb.cc 的搜索会 302 到站外的跳转页，带着站内 Referer 打开搜索页则 302 到 /recaptcha/v4/challenge（reCAPTCHA 人机验证），真实浏览器也需要人工打钩，插件与 FlareSolverr 都无法自动通过，目前无法使用。其它镜像域名（wuqianjv.top 等）同样需要验证。旧域名 wuqianqc.top 曾跳转到广告站，不列为候选。"
+      "status": "ok",
+      "last_check": "2026-12-19T05:40:00Z",
+      "note": "2026-12-19 实测：站点的「Bot Challenge」是自动验证（请求 /anti/recaptcha/v4/gen 取 token，再提交 /anti/recaptcha/v4/verify 即通过），约 6 分钟内免验证，插件已能自动通过。主域名前面的 Cloudflare 验证需要 FlareSolverr 通过一次。国内直连主域名时可能被引到站外引导页，插件会按其给出的镜像域名自动切换。旧域名 wuqianqc.top 曾跳转到广告站，不列为候选。"
     },
     "hwands.dmhy": {
       "name": "动漫花园",
@@ -93,7 +93,7 @@
       ],
       "status": "ok",
       "last_check": "2026-12-18T00:00:00Z",
-      "note": "2026-12-19 实测：国内网络下 share.dmhy.org 的域名解析结果被污染（返回无关 IP），连接超时。站点本身在 Cloudflare 后，把域名指向 Cloudflare 任播 IP（如 104.21.16.1）并带正确 SNI 即可直连返回 200；插件侧在 Muvyo 配置了系统代理时经代理访问。"
+      "note": "2026-12-19 实测：国内网络下 share.dmhy.org 的域名解析结果被污染（返回无关 IP），直连超时。插件在主站打不开时自动改用 AnimeGarden 镜像（api.animes.garden，国内可直连），无需代理也不需要改 compose。站点本身在 Cloudflare 后，把域名指向 Cloudflare 任播 IP（如 104.21.16.1）并带正确 SNI 也可直连；配置了 Muvyo 系统代理时经代理访问。"
     },
     "hwands.mikan": {
       "name": "蜜柑计划",

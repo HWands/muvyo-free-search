@@ -10,9 +10,9 @@
 |---|---|---|---|---|
 | `hwands.seedhub` | SeedHub | 磁力 | 需要（站点全站受 Cloudflare 人机验证保护） | 1.2.0 |
 | `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.1 |
-| `hwands.wuqian` | 吴签磁力 | 磁力 | 目前无法使用（站点搜索已启用 reCAPTCHA） | 1.2.0 |
+| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（通过一次后约 30 分钟内不再调用） | 1.3.0 |
 | `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.1 |
-| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 不需要；国内直连需修正域名解析或使用代理 | 1.1.0 |
+| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 不需要（主站打不开时自动改用 AnimeGarden 镜像） | 1.2.0 |
 | `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 不需要（默认走国内直连域名） | 1.1.0 |
 | `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 需要（站点有浏览器验证） | 1.2.0 |
 
@@ -28,15 +28,17 @@
 | 电影港网 `www.dyg22.com` | 可用 | — | 直连 |
 | 蜜柑计划 `mikanime.tv` | **可用，无需代理** | 官方国内直连域名；限速约 20KB/s | 走 RSS 搜索接口（约 100KB），不依赖代理 |
 | 蜜柑计划 `mikanani.me` | 不可用 | 域名解析被污染，且 TLS 握手被阻断（改 hosts 也无效） | 仅在 Muvyo 配置了系统代理时作为备用 |
-| 动漫花园 `share.dmhy.org` | **时通时不通** | 域名解析间歇性被污染；站点本身在 Cloudflare 后 | 配置了系统代理时自动经代理；不走代理见下一节 |
+| 动漫花园 `share.dmhy.org` | **域名解析被污染** | 域名中含 `dmhy` 的解析结果都被污染；站点本身在 Cloudflare 后 | 主站直连失败时自动改用 AnimeGarden 镜像（`api.animes.garden`，国内可直连）；配置了系统代理时经代理 |
 | ACGNX `share.acgnx.cc` | 能连上，拿不到内容 | 有一段浏览器验证 | 经 FlareSolverr 打开 |
 | ACGNX `share.acgnx.se` | 不可用 | 域名解析被污染，TLS 握手被阻断 | 不再优先使用，仅经代理时尝试 |
 | SeedHub `www.seedhub.cc` | 被 Cloudflare 人机验证拦截（403） | — | 经 FlareSolverr 打开 |
-| 吴签磁力 `wuqianso.org` | 搜索被 reCAPTCHA 拦截 | 浏览器也需要人工打钩 | 暂时无法使用，搜索会直接提示原因 |
+| 吴签磁力 `wuqianso.org` | **可用** | 有两道自动验证：Cloudflare 验证（需浏览器）和站点自带的「Bot Challenge」（等几秒后自动跳转）；国内直连主域名时可能被引到站外引导页 | Cloudflare 验证经 FlareSolverr 通过一次；「Bot Challenge」用普通请求自动通过；被引到引导页时按它给出的镜像域名自动切换 |
 
 ### 动漫花园不走代理的访问方法
 
-动漫花园只是域名解析被污染，站点可以直连。在 compose 里给 **muvyo 服务**添加 `extra_hosts`，把域名指向 Cloudflare 的 IP 即可：
+插件默认就能不走代理访问：`share.dmhy.org` 直连失败时，会自动改用 AnimeGarden 镜像（动漫花园的归档接口，国内可直连），**不需要修改 compose**。
+
+如果希望直接搜索主站，也可以在 compose 里给 **muvyo 服务**添加 `extra_hosts`，把域名指向 Cloudflare 的 IP：
 
 ```yaml
 services:
@@ -164,8 +166,8 @@ README.md
 
 - **SeedHub、ACGNX 末日动漫**：在插件的「连接设置」里填写 FlareSolverr 地址（例如 `http://192.168.1.10:8191`，不带 `/v1`），并把「单次执行时限」调到 180 秒以上。请在两个插件各自的设置里确认地址都已填写。未填写时搜索会直接提示原因。
 - **蜜柑计划**：默认不需要任何配置；只有想用主站 `mikanani.me` 时才需要在 Muvyo「系统设置」里填写代理。
-- **动漫花园**：默认直连；国内网络下建议按上面的方法在 compose 里添加 `extra_hosts`，或在 Muvyo 里填写代理。
-- **吴签磁力**：站点搜索已启用 reCAPTCHA，目前无法使用，建议在 Muvyo 里停用。
+- **动漫花园**：默认不需要任何配置，主站打不开时自动改用 AnimeGarden 镜像；也可以按上面的方法在 compose 里添加 `extra_hosts`，或在 Muvyo 里填写代理。
+- **吴签磁力**：在插件的「连接设置」里填写 FlareSolverr 地址。站点的两道验证都会自动通过，国内直连被引到站外引导页时会自动换镜像域名。
 - 无极磁力、电影港网默认无需配置。
 
 ## 更新插件
