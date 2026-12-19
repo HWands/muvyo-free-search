@@ -8,17 +8,54 @@
 
 | 插件 ID | 名称 | 返回类型 | 是否需要 FlareSolverr | 版本 |
 |---|---|---|---|---|
-| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点已启用 Cloudflare，直连兜底） | 1.1.2 |
+| `hwands.seedhub` | SeedHub | 磁力 | 需要（站点全站受 Cloudflare 人机验证保护） | 1.2.0 |
 | `hwands.wuji` | 无极磁力 | 磁力 | 不需要（默认直连） | 1.1.1 |
-| `hwands.wuqian` | 吴签磁力 | 磁力 | 需要（站点有 Cloudflare 验证） | 1.1.1 |
+| `hwands.wuqian` | 吴签磁力 | 磁力 | 目前无法使用（站点搜索已启用 reCAPTCHA） | 1.2.0 |
 | `hwands.dyg22` | 电影港网 | torrent 种子 | 不需要（默认直连） | 1.1.1 |
-| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 可选兜底 | 1.0.1 |
-| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 可选兜底 | 1.0.1 |
-| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 可选兜底 | 1.1.0 |
+| `hwands.dmhy` | 动漫花园 | 磁力（纯） | 不需要；国内直连需修正域名解析或使用代理 | 1.1.0 |
+| `hwands.mikan` | 蜜柑计划 | 磁力（纯） | 不需要（默认走国内直连域名） | 1.1.0 |
+| `hwands.acgnx` | ACGNX 末日动漫 | 磁力（纯） | 需要（站点有浏览器验证） | 1.2.0 |
 
 插件 ID 使用作者证书命名空间 `hwands.`，与 GitHub 账号对应。
 
-> **纯磁力插件**（动漫花园 / 蜜柑计划 / ACGNX）结果直接带磁力，点「离线下载」即可提交到 115 等网盘，**不需要 BT 下载器**。电影港网只提供种子，需走 BT 下载器。SeedHub 站点现已启用 Cloudflare，直连失败时自动走 FlareSolverr。
+> **纯磁力插件**（动漫花园 / 蜜柑计划 / ACGNX）结果直接带磁力，点「离线下载」即可提交到 115 等网盘，**不需要 BT 下载器**。电影港网只提供种子，需走 BT 下载器。
+
+## 各站点的访问方式（2026-12-19 国内网络实测）
+
+| 来源 | 直连是否可用 | 说明 | 插件的处理 |
+|---|---|---|---|
+| 无极磁力 `0cili.com` | 可用 | — | 直连 |
+| 电影港网 `www.dyg22.com` | 可用 | — | 直连 |
+| 蜜柑计划 `mikanime.tv` | **可用，无需代理** | 官方国内直连域名；限速约 20KB/s | 走 RSS 搜索接口（约 100KB），不依赖代理 |
+| 蜜柑计划 `mikanani.me` | 不可用 | 域名解析被污染，且 TLS 握手被阻断（改 hosts 也无效） | 仅在 Muvyo 配置了系统代理时作为备用 |
+| 动漫花园 `share.dmhy.org` | **时通时不通** | 域名解析间歇性被污染；站点本身在 Cloudflare 后 | 配置了系统代理时自动经代理；不走代理见下一节 |
+| ACGNX `share.acgnx.cc` | 能连上，拿不到内容 | 有一段浏览器验证 | 经 FlareSolverr 打开 |
+| ACGNX `share.acgnx.se` | 不可用 | 域名解析被污染，TLS 握手被阻断 | 不再优先使用，仅经代理时尝试 |
+| SeedHub `www.seedhub.cc` | 被 Cloudflare 人机验证拦截（403） | — | 经 FlareSolverr 打开 |
+| 吴签磁力 `wuqianso.org` | 搜索被 reCAPTCHA 拦截 | 浏览器也需要人工打钩 | 暂时无法使用，搜索会直接提示原因 |
+
+### 动漫花园不走代理的访问方法
+
+动漫花园只是域名解析被污染，站点可以直连。在 compose 里给 **muvyo 服务**添加 `extra_hosts`，把域名指向 Cloudflare 的 IP 即可：
+
+```yaml
+services:
+  muvyo:
+    # ……原有的 image、volumes、ports 等配置保持不变……
+    extra_hosts:
+      - "share.dmhy.org:104.21.16.1"
+```
+
+修改后执行 `docker compose up -d` 重建 muvyo 容器。`104.21.16.1` 与 `172.67.155.62` 均已实测可用；若某个 IP 在你的网络下变慢，换另一个即可。改动前可以先在 muvyo 所在的机器上验证：
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" --resolve share.dmhy.org:443:104.21.16.1 \
+  "https://share.dmhy.org/topics/list?keyword=test"
+```
+
+输出 `200` 即说明该 IP 可用。
+
+> 蜜柑计划的主站 `mikanani.me` 和 ACGNX 的 `.se` 域名属于 TLS 握手被阻断，改 hosts 无效，不要照搬这个方法。
 
 ## 目录结构
 
@@ -67,8 +104,9 @@ muvyo-free-search/
 - GitHub Actions 每周一 03:00（北京时间）巡检一次，也可在仓库 Actions 页面手动点 **Run workflow**。
 - 只有确认主域名失效（连接失败、404/410、跳到非白名单域名、页面特征不符），且候选域名探测正常时，才会自动改写 `sites.json` 的 `current` 并提交。
 - 403/429、Cloudflare 验证页、5xx 一律判定为"被拦截"而不是"失效"，不会触发切换，避免误切到广告站或假站。
-- 目前启用自动切换的是吴签磁力（`wuqianso.org` / `wuqiandb.cc`）和电影港网（`www.dyg22.com` / `m.dyg22.com`）。SeedHub、无极磁力、动漫花园、蜜柑计划、ACGNX 只在巡检结果里记录状态，不自动切换。
+- 目前启用自动切换的只有电影港网（`www.dyg22.com` / `m.dyg22.com`）。吴签磁力、SeedHub、无极磁力、动漫花园、蜜柑计划、ACGNX 只在巡检结果里记录状态，不自动切换。
 - 旧的吴签域名 `wuqianqc.top` 已跳转到广告站，永不作为候选。
+- `sites.json` 里每个站点的 `note` 记录了 2026-12-19 的实测访问方式（直连是否可用、被阻断的原因、是否需要代理或 FlareSolverr），调整域名时请先读一下。
 
 要新增备用域名，编辑 `sites.json` 中对应插件的 `candidates` 和 `allowed_hosts`。如果新域名不在插件清单的 `permissions.domains` 白名单里，还需要修改源码、升版本并重新签名发布，否则插件沙箱会拦截该域名的请求。
 
@@ -122,7 +160,13 @@ README.md
 
 ### 6. 在 Muvyo 里安装
 
-「第三方插件 → 插件仓库」添加 `https://github.com/HWands/muvyo-free-search`，按需安装。吴签磁力需要填 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上；SeedHub 1.1.1 优先直连、遇到验证页才用 FlareSolverr；无极磁力、电影港网、动漫花园、蜜柑计划、ACGNX 默认无需配置。
+「第三方插件 → 插件仓库」添加 `https://github.com/HWands/muvyo-free-search`，按需安装。
+
+- **SeedHub、ACGNX 末日动漫**：在插件的「连接设置」里填写 FlareSolverr 地址（例如 `http://192.168.1.10:8191`，不带 `/v1`），并把「单次执行时限」调到 180 秒以上。请在两个插件各自的设置里确认地址都已填写。未填写时搜索会直接提示原因。
+- **蜜柑计划**：默认不需要任何配置；只有想用主站 `mikanani.me` 时才需要在 Muvyo「系统设置」里填写代理。
+- **动漫花园**：默认直连；国内网络下建议按上面的方法在 compose 里添加 `extra_hosts`，或在 Muvyo 里填写代理。
+- **吴签磁力**：站点搜索已启用 reCAPTCHA，目前无法使用，建议在 Muvyo 里停用。
+- 无极磁力、电影港网默认无需配置。
 
 ## 更新插件
 

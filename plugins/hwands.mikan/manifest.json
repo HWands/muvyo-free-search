@@ -2,16 +2,17 @@
   "api": 1,
   "id": "hwands.mikan",
   "name": "蜜柑计划",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "HWands",
-  "description": "蜜柑计划（mikanani.me）资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。",
+  "description": "蜜柑计划资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。默认使用官方国内直连域名 mikanime.tv，无需代理；主站 mikanani.me 需在 Muvyo 里配置系统代理后才能访问。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
       "mikanani.me",
       "www.mikanani.me",
       "cdn.jsdelivr.net",
-      "raw.githubusercontent.com"
+      "raw.githubusercontent.com",
+      "mikanime.tv"
     ],
     "flaresolverr": {
       "help": "蜜柑计划在部分网络下直连会失败；如遇搜索失败，可在设置里填你部署的 FlareSolverr 地址作为兜底，例如 http://192.168.1.10:8191。"
@@ -30,7 +31,7 @@
     }
   ],
   "settings": {
-    "description": "蜜柑计划（mikanani.me）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。",
+    "description": "蜜柑计划资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。\n\n默认经官方国内直连域名 mikanime.tv 搜索，不需要代理；该域名有限速，所以改用体积更小的 RSS 搜索接口。主站 mikanani.me 在国内无法直连，只有在 Muvyo「系统设置」里填写了代理时才会作为备用。",
     "sections": [
       {
         "title": "搜索设置",
@@ -49,8 +50,10 @@
       "resolve": true,
       "resolve_cost": "none",
       "link_hosts": [
-        "mikanani.me"
+        "mikanani.me",
+        "mikanime.tv"
       ]
     }
-  }
+  },
+  "release_notes": "1.1.0：新增官方国内直连域名 mikanime.tv，搜索改走 RSS 接口，不需要代理；主站 mikanani.me 作为备用，仅在 Muvyo 配置了系统代理时可用。"
 }

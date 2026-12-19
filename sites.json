@@ -1,32 +1,32 @@
 {
   "version": 1,
   "updated_at": "2026-12-17T14:06:37Z",
-  "description": "站点域名配置。插件运行时从 CDN 读取本文件的 current 字段；GitHub Actions 每周巡检并在确认失效时切换候选域名。",
+  "description": "站点域名配置。插件运行时从 CDN 读取本文件的 current 字段；GitHub Actions 每周巡检并在确认失效时切换候选域名。各站点的 note 记录实测的访问方式与受阻原因。",
   "sites": {
     "hwands.seedhub": {
-    "name": "SeedHub",
-    "current": "https://www.seedhub.cc",
-    "auto_switch": false,
-    "candidates": [
-      "https://www.seedhub.cc",
-      "https://seedhub.cc",
-      "https://sidhub.cc"
-    ],
-    "probe_path": "/",
-    "allowed_hosts": [
-      "www.seedhub.cc",
-      "seedhub.cc",
-      "sidhub.cc",
-      "www.sidhub.cc"
-    ],
-    "expect": [
-      "/movies/",
-      "link_start",
-      "SeedHub"
-    ],
-    "status": "ok",
-    "last_check": "2026-12-18T23:55:00Z",
-    "note": "旧域 www.sidhub.cc 已权威 NXDOMAIN，无法复活；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。"
+      "name": "SeedHub",
+      "current": "https://www.seedhub.cc",
+      "auto_switch": false,
+      "candidates": [
+        "https://www.seedhub.cc",
+        "https://seedhub.cc",
+        "https://sidhub.cc"
+      ],
+      "probe_path": "/",
+      "allowed_hosts": [
+        "www.seedhub.cc",
+        "seedhub.cc",
+        "sidhub.cc",
+        "www.sidhub.cc"
+      ],
+      "expect": [
+        "/movies/",
+        "link_start",
+        "SeedHub"
+      ],
+      "status": "ok",
+      "last_check": "2026-12-18T23:55:00Z",
+      "note": "旧域 www.sidhub.cc 已权威 NXDOMAIN，无法复活；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。"
     },
     "hwands.wuji": {
       "name": "无极磁力",
@@ -52,7 +52,7 @@
     "hwands.wuqian": {
       "name": "吴签磁力",
       "current": "https://wuqianso.org",
-      "auto_switch": true,
+      "auto_switch": false,
       "candidates": [
         "https://wuqianso.org",
         "https://wuqiandb.cc"
@@ -70,9 +70,9 @@
         "detail/",
         "吴签"
       ],
-      "status": "ok",
+      "status": "blocked",
       "last_check": "2026-12-17T14:06:33Z",
-      "note": "旧域名 wuqianqc.top 已跳转到广告站，永不列为候选。仅在主站确认失效且镜像可用时切换。"
+      "note": "2026-12-19 实测：wuqianso.org 与 wuqiandb.cc 的搜索会 302 到站外的跳转页，带着站内 Referer 打开搜索页则 302 到 /recaptcha/v4/challenge（reCAPTCHA 人机验证），真实浏览器也需要人工打钩，插件与 FlareSolverr 都无法自动通过，目前无法使用。其它镜像域名（wuqianjv.top 等）同样需要验证。旧域名 wuqianqc.top 曾跳转到广告站，不列为候选。"
     },
     "hwands.dmhy": {
       "name": "动漫花园",
@@ -93,39 +93,41 @@
       ],
       "status": "ok",
       "last_check": "2026-12-18T00:00:00Z",
-      "note": "列表页直接带 magnet，插件返回纯磁力；巡检只记录状态。"
+      "note": "2026-12-19 实测：国内网络下 share.dmhy.org 的域名解析结果被污染（返回无关 IP），连接超时。站点本身在 Cloudflare 后，把域名指向 Cloudflare 任播 IP（如 104.21.16.1）并带正确 SNI 即可直连返回 200；插件侧在 Muvyo 配置了系统代理时经代理访问。"
     },
     "hwands.mikan": {
       "name": "蜜柑计划",
-      "current": "https://mikanani.me",
+      "current": "https://mikanime.tv",
       "auto_switch": false,
       "candidates": [
+        "https://mikanime.tv",
         "https://mikanani.me"
       ],
-      "probe_path": "/Home/Search?searchstr=test",
+      "probe_path": "/RSS/Search?searchstr=test",
       "allowed_hosts": [
         "mikanani.me",
-        "www.mikanani.me"
+        "www.mikanani.me",
+        "mikanime.tv"
       ],
       "expect": [
-        "Download/",
-        "Home/Episode",
-        ".torrent"
+        "<rss",
+        "<item>",
+        "Download/"
       ],
       "status": "ok",
       "last_check": "2026-12-18T00:00:00Z",
-      "note": "下载链接文件名是 40 位 infohash，插件据此构造磁力；偶有 CF，可走 FlareSolverr。"
+      "note": "2026-12-19 实测：主站 mikanani.me 在国内的域名解析被污染且 TLS 握手被阻断（SNI 阻断），只能经代理访问。官方国内直连域名 mikanime.tv 可直连但限速约 20KB/s，搜索改走 /RSS/Search（约 100KB）。mikanani.tv、mikanani.cc 不是官方域名（分别跳到广告域、卡在跳转页），不要加入。"
     },
     "hwands.acgnx": {
       "name": "ACGNX 末日动漫",
-      "current": "https://share.acgnx.se",
+      "current": "https://share.acgnx.cc",
       "auto_switch": false,
       "candidates": [
-        "https://share.acgnx.se",
+        "https://share.acgnx.cc",
         "https://share.acgnx.net",
-        "https://share.acgnx.cc"
+        "https://share.acgnx.se"
       ],
-      "probe_path": "/search/test",
+      "probe_path": "/search.php?keyword=test",
       "allowed_hosts": [
         "share.acgnx.se",
         "share.acgnx.net",
@@ -133,12 +135,13 @@
         "acgnx.se"
       ],
       "expect": [
-        "/show-",
-        ".html"
+        "show-",
+        "末日動漫資源庫",
+        "acgnx"
       ],
-      "status": "unknown",
+      "status": "blocked",
       "last_check": "2026-12-18T00:00:00Z",
-      "note": "详情页 URL 含 40 位 infohash，插件构造磁力。开发环境无法访问实测，结构按公开来源编写；三个域名轮流尝试。巡检只记录状态。"
+      "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；share.acgnx.cc 可直连，但搜索页有一段浏览器验证（先 302 设 Cookie，再返回 503 的脚本页），需经 FlareSolverr 打开。搜索路径固定为 search.php?keyword=。"
     },
     "hwands.dyg22": {
       "name": "电影港网",

@@ -2,9 +2,9 @@
   "api": 1,
   "id": "hwands.acgnx",
   "name": "ACGNX 末日动漫",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "HWands",
-  "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，从详情页 URL 提取 infohash 直接返回磁力，无需配置下载器。",
+  "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，从种子链接提取 infohash 直接返回磁力。主域名 share.acgnx.se 在国内已无法直连，改用可直连的 .cc 域名；需在插件设置里填写 FlareSolverr 地址。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
@@ -16,7 +16,7 @@
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "末日动漫在部分网络下直连会失败；如遇搜索失败，可在设置里填你部署的 FlareSolverr 地址作为兜底，例如 http://192.168.1.10:8191。"
+      "help": "末日动漫有一段浏览器验证，直连拿不到内容。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。"
     }
   },
   "config": [
@@ -32,7 +32,7 @@
     }
   ],
   "settings": {
-    "description": "ACGNX 末日动漫（share.acgnx.se）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。\n\n注：该站域名时有变动，插件会自动尝试 .se / .net / .cc 三个域名。若长期搜不到，可能是站点更换了结构，等待插件更新。",
+    "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘。\n\n旧主域名 share.acgnx.se 在国内已无法直连（域名解析被污染），现改用可直连的 share.acgnx.cc；站点有浏览器验证，请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。",
     "sections": [
       {
         "title": "搜索设置",
@@ -56,5 +56,6 @@
         "share.acgnx.cc"
       ]
     }
-  }
+  },
+  "release_notes": "1.2.0：主域名由 share.acgnx.se 改为可直连的 share.acgnx.cc（旧域名在国内已被阻断），搜索路径固定为实测可用的 search.php?keyword=，不再做十几次无效重试；未填写 FlareSolverr 地址时明确提示原因。"
 }

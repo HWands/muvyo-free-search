@@ -2,9 +2,9 @@
   "api": 1,
   "id": "hwands.dmhy",
   "name": "动漫花园",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "HWands",
-  "description": "动漫花园（share.dmhy.org）资源搜索，直接返回磁力链接，无需配置下载器。",
+  "description": "动漫花园（share.dmhy.org）资源搜索，直接返回磁力链接，无需配置下载器。国内网络下该域名的解析结果被污染：可在 compose 里为 muvyo 容器添加 extra_hosts 直连（见仓库 README），或在 Muvyo 里配置代理后经代理访问。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
@@ -30,7 +30,7 @@
     }
   ],
   "settings": {
-    "description": "动漫花园（share.dmhy.org）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。",
+    "description": "动漫花园（share.dmhy.org）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘，无需任何配置。\n\n国内网络下 share.dmhy.org 的域名解析结果被污染，直连会超时。两种解决办法任选其一：\n① 不走代理：在 compose 里给 muvyo 服务添加 extra_hosts: [\"share.dmhy.org:104.21.16.1\"]（指向 Cloudflare 的 IP），具体写法见插件仓库 README；\n② 在 Muvyo「系统设置」里填写代理，插件会自动经代理访问。",
     "sections": [
       {
         "title": "搜索设置",
@@ -52,5 +52,6 @@
         "share.dmhy.org"
       ]
     }
-  }
+  },
+  "release_notes": "1.1.0：国内网络下该域名被 DNS 污染导致直连超时，现在会自动使用 Muvyo 的系统代理，并在打不开时给出具体解决办法，不再静默返回空结果。"
 }

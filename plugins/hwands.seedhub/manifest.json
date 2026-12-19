@@ -2,9 +2,9 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "author": "HWands",
-  "description": "SeedHub 资源搜索，返回磁力链接。旧域 www.sidhub.cc 已失效，现使用 www.seedhub.cc 并支持多域名回退；站点在 Cloudflare 后，需配置你自己的 FlareSolverr。",
+  "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
@@ -16,7 +16,7 @@
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "站点已启用 Cloudflare 验证，需要填写你部署的 FlareSolverr 地址（例如 http://192.168.8.242:8191，不带 /v1），并把单次执行时限调到 180 秒以上。"
+      "help": "SeedHub 全站受 Cloudflare 人机验证保护，直连打不开。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。"
     }
   },
   "config": [
@@ -25,11 +25,11 @@
       "label": "影片数",
       "type": "number",
       "min": 1,
-      "max": 5,
+      "max": 4,
       "step": 1,
       "unit": "部",
       "default": "2",
-      "help": "一次搜索最多打开几部影片详情页取磁力。"
+      "help": "一次搜索最多打开几部影片详情页取磁力。站点需要浏览器验证时每个页面都要用一次 FlareSolverr（单次上限 5 次），所以最多 4 部。"
     },
     {
       "key": "seedhub_results",
@@ -43,7 +43,7 @@
     }
   ],
   "settings": {
-    "description": "SeedHub 资源搜索，返回磁力链接。旧域 www.sidhub.cc 已失效，现使用 www.seedhub.cc 并内置多域名回退。\n\n站点已启用 Cloudflare 验证，请在下方填写你的 FlareSolverr 地址（例如 http://192.168.8.242:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上，否则搜索会失败。",
+    "description": "SeedHub 资源搜索，返回磁力链接。\n\n站点已启用 Cloudflare 人机验证：请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。\n\n搜索会先用浏览器通过验证，之后的页面复用验证结果以加快速度。",
     "sections": [
       {
         "title": "搜索设置",
@@ -69,5 +69,6 @@
         "www.sidhub.cc"
       ]
     }
-  }
+  },
+  "release_notes": "1.2.0：直连遇到验证页时自动改用 FlareSolverr，并复用验证结果加快详情页；未填写 FlareSolverr 地址或验证未通过时，搜索会明确提示原因，不再静默返回空结果。"
 }

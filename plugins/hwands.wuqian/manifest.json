@@ -2,9 +2,9 @@
   "api": 1,
   "id": "hwands.wuqian",
   "name": "吴签磁力",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "HWands",
-  "description": "吴签磁力（wuqianso.org，镜像 wuqiandb.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。",
+  "description": "吴签磁力资源搜索。站点已为搜索启用 reCAPTCHA 人机验证，插件与 FlareSolverr 都无法自动通过，目前无法使用；保留插件只为给出明确提示，可在 Muvyo 里停用。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
@@ -32,7 +32,7 @@
     }
   ],
   "settings": {
-    "description": "吴签磁力（wuqianso.org，镜像 wuqiandb.cc）资源搜索，返回磁力链接。站点有 Cloudflare 验证，需经你自己部署的 FlareSolverr 打开。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "description": "吴签磁力（wuqianso.org）资源搜索。\n\n2026 年 12 月起，站点给搜索加上了 reCAPTCHA 人机验证：打开搜索页会跳转到 /recaptcha/v4/challenge，需要人工打钩，插件和 FlareSolverr 都无法自动通过。因此该来源目前无法使用，搜索会直接提示原因。你可以在 Muvyo 里停用本插件，或改用其它来源；若日后站点取消验证，插件会自动恢复搜索。",
     "sections": [
       {
         "title": "搜索设置",
@@ -57,5 +57,6 @@
         "www.wuqiandb.cc"
       ]
     }
-  }
+  },
+  "release_notes": "1.2.0：站点为搜索启用了 reCAPTCHA 人机验证，插件无法自动通过。现在会立即给出明确提示，不再反复求解直至超时。"
 }
