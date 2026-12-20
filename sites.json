@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T14:06:37Z",
+  "updated_at": "2026-12-20T22:01:21Z",
   "description": "站点域名配置。插件运行时从 CDN 读取本文件的 current 字段；GitHub Actions 每周巡检并在确认失效时切换候选域名。各站点的 note 记录实测的访问方式与受阻原因。",
   "sites": {
     "hwands.seedhub": {
@@ -21,8 +21,8 @@
         "link_start",
         "SeedHub"
       ],
-      "status": "ok",
-      "last_check": "2026-12-18T23:55:00Z",
+      "status": "blocked",
+      "last_check": "2026-12-20T22:01:02Z",
       "note": "旧域 www.sidhub.cc 已 NXDOMAIN，过期后可能被他人注册，已从候选、白名单和插件名单中移除；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。"
     },
     "hwands.wuji": {
@@ -42,8 +42,8 @@
         "search?q=",
         "无极"
       ],
-      "status": "ok",
-      "last_check": "2026-12-17T14:06:32Z",
+      "status": "blocked",
+      "last_check": "2026-12-20T22:01:02Z",
       "note": "GitHub 出口访问会返回 403，并不代表站点失效；巡检只记录状态，不自动切换。"
     },
     "hwands.wuqian": {
@@ -68,7 +68,7 @@
         "吴签"
       ],
       "status": "ok",
-      "last_check": "2026-12-19T05:40:00Z",
+      "last_check": "2026-12-20T22:01:03Z",
       "note": "2026-12-19 实测：站点的「Bot Challenge」是自动验证（请求 /anti/recaptcha/v4/gen 取 token，再提交 /anti/recaptcha/v4/verify 即通过），约 6 分钟内免验证，插件已能自动通过。主域名前面的 Cloudflare 验证需要 FlareSolverr 通过一次。国内直连主域名时可能被引到站外引导页，插件会按其给出的镜像域名自动切换。旧域名 wuqianqc.top 曾跳转到广告站，不列为候选。"
     },
     "hwands.dmhy": {
@@ -88,8 +88,8 @@
         "topics/view",
         "dmhy"
       ],
-      "status": "ok",
-      "last_check": "2026-12-18T00:00:00Z",
+      "status": "blocked",
+      "last_check": "2026-12-20T22:01:03Z",
       "note": "2026-12-19 实测：国内网络下 share.dmhy.org 的域名解析结果被污染（返回无关 IP），直连超时。插件在主站打不开时自动改用 AnimeGarden 镜像（api.animes.garden，国内可直连），无需代理也不需要改 compose。站点本身在 Cloudflare 后，把域名指向 Cloudflare 任播 IP（如 104.21.16.1）并带正确 SNI 也可直连；配置了 Muvyo 系统代理时经代理访问。"
     },
     "hwands.mikan": {
@@ -111,8 +111,8 @@
         "<item>",
         "Download/"
       ],
-      "status": "ok",
-      "last_check": "2026-12-18T00:00:00Z",
+      "status": "hijacked",
+      "last_check": "2026-12-20T22:01:16Z",
       "note": "2026-12-19 实测：主站 mikanani.me 在国内的域名解析被污染且 TLS 握手被阻断（SNI 阻断），只能经代理访问。官方国内直连域名 mikanime.tv 可直连但限速约 20KB/s，搜索改走 /RSS/Search（约 100KB）。mikanani.tv、mikanani.cc 不是官方域名（分别跳到广告域、卡在跳转页），不要加入。"
     },
     "hwands.acgnx": {
@@ -137,7 +137,7 @@
         "acgnx"
       ],
       "status": "blocked",
-      "last_check": "2026-12-18T00:00:00Z",
+      "last_check": "2026-12-20T22:01:17Z",
       "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；share.acgnx.cc 可直连，但搜索页有一段浏览器验证（先 302 设 Cookie，再返回 503 的脚本页），需经 FlareSolverr 打开。搜索路径固定为 search.php?keyword=。"
     },
     "hwands.dyg22": {
@@ -160,7 +160,7 @@
         "电影港"
       ],
       "status": "ok",
-      "last_check": "2026-12-17T14:06:37Z",
+      "last_check": "2026-12-20T22:01:21Z",
       "note": "m.dyg22.com 会自动跳转到 www.dyg22.com；两个域名都作为候选。"
     }
   }
