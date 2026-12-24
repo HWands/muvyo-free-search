@@ -2,9 +2,10 @@
   "api": 1,
   "id": "hwands.telegram",
   "name": "Telegram 视频转存",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "HWands",
   "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
+  "release_notes": "1.0.1：修复消息正文磁力/电驴链接漏提取、搜索粘贴多条链接重复；精简说明文档。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [

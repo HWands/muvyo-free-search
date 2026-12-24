@@ -1,6 +1,6 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 35,
+ "sequence": 36,
  "plugins": [
   {
    "id": "hwands.acgnx",
@@ -50,7 +50,7 @@
   {
    "id": "hwands.telegram",
    "name": "Telegram 视频转存",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
    "author": "HWands",
    "path": "plugins/hwands.telegram",
