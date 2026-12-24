@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "certificate": {
+  "certificate": {
+   "aud": "mediavault-addon-author",
+   "version": 1,
+   "serial": 35,
+   "author_id": "gh-110729537",
+   "author": "HWands",
+   "namespace": "hwands",
+   "public_key": "8qiv9MGvKKINa+x8lMpbysIto+8dYegvgbnSJZbi0w8=",
+   "issued_at": 1797512717,
+   "expires_at": 1829048717,
+   "content_key": "lGh+jsCBEm1lVJmRWXn5vmCtP0YIVDhlFD/ArxhGgmI=",
+   "content_key_version": 1,
+   "installation_key": "4wcDWcyOLllr/CWgVWjVPQsz2HRPDs9y6QYTCVzyO9k="
+  },
+  "signature": "yqRRgDkTRp8gC8eg89+LJGqokHM8DuZdPCcVdCXvc4utrcA0ihsXI1H0sycbdjPgqVZ6tbjKh4pAhLSRdDXPDQ=="
+ },
+ "payload": {
+  "plugin_id": "hwands.telegram",
+  "version": "1.0.0",
+  "files": {
+   "README.md": "3945cd66a271593e98eaf7a204b2994cc0c66972a6dc176443835b4ce9c262df",
+   "encrypted.json": "fa354e0dee1a87938831fe5336d032e7ae955bb3e8af06282881a91515afa404",
+   "manifest.json": "282a1ceac7b2deb4989d609eca33c005361b5c7b76d5d33ffe5f325908b8e648"
+  }
+ },
+ "signature": "RwC1fA6+yK6ZG/968DvXzgxMQ4On6ckg/F3NJHKS+/pvXfXXNN9TNds/L7VNmYp3TxPlnEVXGilO+RQowIGNDQ=="
+}

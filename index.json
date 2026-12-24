@@ -1,6 +1,6 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 34,
+ "sequence": 35,
  "plugins": [
   {
    "id": "hwands.acgnx",
@@ -45,6 +45,15 @@
    "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
    "author": "HWands",
    "path": "plugins/hwands.seedhub",
+   "api": 1
+  },
+  {
+   "id": "hwands.telegram",
+   "name": "Telegram 视频转存",
+   "version": "1.0.0",
+   "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
+   "author": "HWands",
+   "path": "plugins/hwands.telegram",
    "api": 1
   },
   {

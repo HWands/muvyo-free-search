@@ -1,0 +1,110 @@
+{
+  "api": 1,
+  "id": "hwands.telegram",
+  "name": "Telegram 视频转存",
+  "version": "1.0.0",
+  "author": "HWands",
+  "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
+  "min_mv_version": "3.13.0",
+  "permissions": {
+    "domains": [
+      "t.me",
+      "telegram.me",
+      "telegra.ph"
+    ],
+    "muvyo": [
+      "telegram.channel",
+      "subscription.push"
+    ]
+  },
+  "config": [
+    {
+      "key": "channels",
+      "label": "公开频道",
+      "type": "textarea",
+      "placeholder": "@example_channel",
+      "help": "要搜索和监听的公开频道或公开超级群用户名，每行一个，带不带 @ 都行。"
+    },
+    {
+      "key": "reader",
+      "label": "公开频道读取方式",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        {"value": "auto", "label": "自动（先网页版，失败改用账号）"},
+        {"value": "account", "label": "只用 Telegram 账号"},
+        {"value": "web", "label": "只用网页版（不需登录）"}
+      ],
+      "help": "自动：先读网页版，读不到且已登录 Telegram 账号时改用账号读。网页版只能看到每个频道最近约 20 条，监听请以账号读为主。"
+    },
+    {
+      "key": "web_base",
+      "label": "网页版域名",
+      "type": "select",
+      "default": "https://telegram.me",
+      "options": [
+        {"value": "https://telegram.me", "label": "telegram.me"},
+        {"value": "https://t.me", "label": "t.me"}
+      ],
+      "help": "读公开频道网页版时先用哪个域名，连不上会自动换另一个。"
+    },
+    {
+      "key": "limit",
+      "label": "每个频道条数",
+      "type": "number",
+      "default": "50",
+      "min": 5,
+      "max": 100,
+      "step": 1,
+      "unit": "条",
+      "help": "搜索时每个频道最多取多少条消息。"
+    },
+    {
+      "key": "keywords",
+      "label": "关键词过滤（可选）",
+      "type": "textarea",
+      "placeholder": "留空表示全部转存",
+      "help": "每行一个关键词；留空则频道里所有带网盘/磁力链接的消息都交给订阅。填写后只处理消息文本命中任一关键词的资源。"
+    }
+  ],
+  "settings": {
+    "description": "两类来源都会转存：① 上方填写的公开频道；② 在下方「可读取的频道和群组」里勾选的私有频道或群组（把想转存的视频转发到这个中转群，插件监听后自动转存）。\n\n请到「定时任务」打开「频道实时监听」，默认每 2 分钟读取新消息。是否命中订阅、转存到哪个目录，由 Muvyo 订阅规则决定；如需没命中订阅的资源也转存，请在「插件推送的资源」里打开对应开关。",
+    "sections": [
+      {
+        "title": "频道",
+        "fields": ["channels", "reader", "web_base"]
+      },
+      {
+        "title": "筛选",
+        "fields": ["limit", "keywords"]
+      }
+    ]
+  },
+  "capabilities": {
+    "search": {
+      "link_types": [
+        "115",
+        "123pan",
+        "baidupan",
+        "guangyapan",
+        "aliyundrive",
+        "cloud189",
+        "magnet",
+        "ed2k"
+      ],
+      "supports_tmdb": false
+    },
+    "tasks": [
+      {
+        "id": "live",
+        "title": "频道实时监听",
+        "description": "读取公开频道与勾选的频道、群组在上次之后的新消息，提取视频资源交给订阅转存；第一次运行只记下位置，不处理旧消息。",
+        "kind": "watch",
+        "interval_minutes": 2
+      }
+    ],
+    "browse": {
+      "label": "频道"
+    }
+  }
+}
