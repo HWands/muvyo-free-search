@@ -1,11 +1,11 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 41,
+ "sequence": 43,
  "plugins": [
   {
    "id": "hwands.acgnx",
    "name": "ACGNX 末日动漫",
-   "version": "1.2.2",
+   "version": "1.2.3",
    "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，从种子链接提取 infohash 直接返回磁力。主域名 share.acgnx.se 在国内已无法直连，改用可直连的 .cc 域名；需在插件设置里填写 FlareSolverr 地址。",
    "author": "HWands",
    "path": "plugins/hwands.acgnx",

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.acgnx",
   "name": "ACGNX 末日动漫",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "author": "HWands",
   "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，从种子链接提取 infohash 直接返回磁力。主域名 share.acgnx.se 在国内已无法直连，改用可直连的 .cc 域名；需在插件设置里填写 FlareSolverr 地址。",
   "min_mv_version": "3.13.0",
@@ -63,5 +63,5 @@
       ]
     }
   },
-  "release_notes": "1.2.2：结果页磁力可能被 keepshare.cc 换链包装，新增本地解码并补齐域名名单与配置源跳转域名；站点换链不再依赖联网请求"
+  "release_notes": "1.2.3：站点每页固定 40 条，新增按 &page=N 自动翻页（最多 5 页，按「资源条数」凑够即止），并去重与标记部分结果"
 }
