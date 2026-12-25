@@ -25,7 +25,7 @@
       ],
       "status": "blocked",
       "last_check": "2026-12-25T01:31:06Z",
-      "note": "旧域 www.sidhub.cc 已 NXDOMAIN，过期后可能被他人注册，已从候选、白名单和插件名单中移除；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。 2026-12-25：与 ACGNX 同一站群，磁力疑似同样经 keepshare.cc 换链包装（待日志确认）；另需注意 cdn.jsdelivr.net 在国内常 302 到 fastly.jsdelivr.net / gcore.jsdelivr.net。"
+      "note": "旧域 www.sidhub.cc 已 NXDOMAIN，过期后可能被他人注册，已从候选、白名单和插件名单中移除；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。 2026-12-25：补充 keepshare.cc 换链域名的本地解码支持，并补齐 cdn.jsdelivr.net 在国内可能 302 到的 fastly.jsdelivr.net / gcore.jsdelivr.net。"
     },
     "hwands.wuji": {
       "name": "无极磁力",
@@ -50,51 +50,41 @@
     },
     "hwands.wuqian": {
       "name": "吴签磁力",
-      "current": "https://wuqianso.org",
+      "current": "https://wuqiandv.cc",
       "auto_switch": false,
       "candidates": [
+        "https://wuqiandv.cc",
+        "https://wuqiandx.cc",
+        "https://wuqiando.cc",
+        "https://wuqiankv.top",
+        "https://wuqianfz.top",
+        "https://wuqianpx.top",
+        "https://wuqianlu.top",
+        "https://wuqianqc.top",
+        "https://wqfabu.cc",
         "https://wuqianso.org",
-        "https://wuqiandb.cc",
-        "https://wuqianhv.cc",
-        "https://wuqianhx.cc",
-        "https://wuqianho.cc",
-        "https://wuqiansc.top",
-        "https://wuqiannu.top",
-        "https://wuqianlo.cc",
-        "https://wuqianmv.top"
+        "https://wuqiandb.cc"
       ],
-      "probe_path": "/search?keyword=test",
+      "probe_path": "/",
       "allowed_hosts": [
-        "wuqianso.org",
-        "www.wuqianso.org",
-        "wuqiandb.cc",
-        "www.wuqiandb.cc",
-        "wuqianhv.cc",
-        "www.wuqianhv.cc",
-        "wuqianhx.cc",
-        "www.wuqianhx.cc",
-        "wuqianho.cc",
-        "www.wuqianho.cc",
-        "wuqiansc.top",
-        "www.wuqiansc.top",
-        "wuqiannu.top",
-        "www.wuqiannu.top",
-        "wuqianlo.cc",
-        "www.wuqianlo.cc",
-        "wuqianmv.top",
-        "www.wuqianmv.top",
-        "tech.imwuchong.net",
-        "tech.imyuguo.net"
+        "wuqianso.org", "www.wuqianso.org", "wuqiandb.cc", "www.wuqiandb.cc",
+        "wuqianjv.top", "www.wuqianjv.top", "wuqiandv.cc", "www.wuqiandv.cc",
+        "wuqiandx.cc", "www.wuqiandx.cc", "wuqiando.cc", "www.wuqiando.cc",
+        "wuqiankv.top", "www.wuqiankv.top", "wuqianfz.top", "www.wuqianfz.top",
+        "wuqianpx.top", "www.wuqianpx.top", "wuqianlu.top", "www.wuqianlu.top",
+        "wuqianqc.top", "www.wuqianqc.top", "wuqianhv.cc", "www.wuqianhv.cc",
+        "wuqianhx.cc", "www.wuqianhx.cc", "wuqianho.cc", "www.wuqianho.cc",
+        "wuqiansc.top", "www.wuqiansc.top", "wuqiannu.top", "www.wuqiannu.top",
+        "wuqianlo.cc", "www.wuqianlo.cc", "wuqianmv.top", "www.wuqianmv.top",
+        "wqfabu.cc", "www.wqfabu.cc", "tech.imwuchong.net", "tech.imyuguo.net"
       ],
       "expect": [
-        "panel-title",
-        "keyword",
-        "detail/",
-        "吴签"
+        "id=\"search-form\"",
+        "吴签磁力"
       ],
-      "status": "hijacked",
-      "last_check": "2026-12-25T01:31:23Z",
-      "note": "2026-12-25 实测：主域名 wuqianso.org 回源 503（upstream connect error）；wuqiandb.cc 会 302 到引导页 tech.imwuchong.net/feo/...&ref=cf，页内 meta[name=rdata]（base64 反转）给出当前镜像 wuqianhv.cc / wuqianhx.cc / wuqianho.cc / wuqiansc.top / wuqiannu.top / wuqianlo.cc / wuqianmv.top，均可访问。旧域名 wuqianjv.top / wuqianlu.top / wuqiandv.cc / wuqiando.cc / wuqiankv.top / wuqianfz.top / wuqianpx.top 已整批下线。站点会成批换域名，插件需跟随引导页给出的域名，不能只认固定名单。"
+      "status": "ok",
+      "last_check": "2026-12-25T05:30:00Z",
+      "note": "2026-12-25 复核：首页与官方地址发布页 https://wqfabu.cc 的 data-href（base64）一致给出 8 个当前官方镜像 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top / wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top，均为正常吴签首页。主域名 wuqianso.org / wuqiandb.cc 与引导页 rdata 会在多个域名组之间轮换（有时指向已被个人博客占用的 wuqianhv.cc 等），因此以 wqfabu.cc 为可信锚点，并在插件内校验页面是否为真实吴签站点。"
     },
     "hwands.dmhy": {
       "name": "动漫花园",
@@ -165,7 +155,7 @@
       ],
       "status": "down",
       "last_check": "2026-12-25T01:31:46Z",
-      "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；share.acgnx.cc 可直连，但搜索页有一段浏览器验证（先 302 设 Cookie，再返回 503 的脚本页），需经 FlareSolverr 打开。搜索路径固定为 search.php?keyword=。 2026-12-25 实测：搜索结果里的磁力全部是 https://keepshare.cc/<站点id>/magnet%3A%3Fxt%3Durn%3Abtih%3A<hash> 的换链包装，最后一段 URL 解码即标准磁力（infohash 40 位）。该域名必须进 allowed_hosts，否则会被域名校验整条丢弃。"
+      "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；share.acgnx.cc 可直连，但搜索页有一段浏览器验证（先 302 设 Cookie，再返回 503 的脚本页），需经 FlareSolverr 打开。搜索路径固定为 search.php?keyword=。 2026-12-25 复核：搜索结果里同时存在标准 magnet 链接与 https://keepshare.cc/<站点id>/magnet%3A%3Fxt%3Durn%3Abtih%3A<hash> 换链包装；插件直接从 40 位 infohash 构造磁力，并对 keepshare 包装做本地解码，无需联网访问该域名；allowed_hosts 保留以便解析用户粘贴的换链。"
     },
     "hwands.dyg22": {
       "name": "电影港网",
