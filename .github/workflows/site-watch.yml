@@ -32,6 +32,13 @@ jobs:
           set -o pipefail
           python scripts/check_sites.py | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: 检查域名漂移
+        # 站点换域名（例如吴签整批换镜像）时这里会失败，用来提醒更新插件名单；
+        # 只作为提示，不阻断后面的提交。
+        continue-on-error: true
+        run: |
+          python scripts/check_domain_drift.py --repo . | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: 提交配置变更
         run: |
           if git diff --quiet -- sites.json; then
