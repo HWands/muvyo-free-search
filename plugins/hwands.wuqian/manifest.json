@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuqian",
   "name": "吴签磁力",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "author": "HWands",
   "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经 FlareSolverr 通过一次后会保留一段时间，之后不再需要浏览器；未配置 FlareSolverr 时会明确提示。",
   "min_mv_version": "3.13.0",
@@ -109,5 +109,5 @@
       ]
     }
   },
-  "release_notes": "1.3.2：补齐站点当前在用与轮换中的镜像域名，增加官方地址发布页 wqfabu.cc 作为可信锚点；识别 LETSCHA 安全验证与引导页，校验镜像是否为真实站点，域名被拒绝时给出明确提示"
+  "release_notes": "1.3.3：当前镜像遇 Cloudflare / FlareSolverr 失败时自动切换官方发布页给出的其它镜像，不再卡在单一域名；FlareSolverr 求解后的域名与会话同步，LETSCHA 安全验证优先走自动通过，求解超时降到 30 秒并限制调用次数"
 }

@@ -1,6 +1,6 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 37,
+ "sequence": 38,
  "plugins": [
   {
    "id": "hwands.acgnx",
@@ -59,8 +59,8 @@
   {
    "id": "hwands.wuji",
    "name": "无极磁力",
-   "version": "1.1.2",
-   "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。",
+   "version": "1.1.3",
+   "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经 FlareSolverr 求解。",
    "author": "HWands",
    "path": "plugins/hwands.wuji",
    "api": 1
@@ -68,7 +68,7 @@
   {
    "id": "hwands.wuqian",
    "name": "吴签磁力",
-   "version": "1.3.2",
+   "version": "1.3.3",
    "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经 FlareSolverr 通过一次后会保留一段时间，之后不再需要浏览器；未配置 FlareSolverr 时会明确提示。",
    "author": "HWands",
    "path": "plugins/hwands.wuqian",

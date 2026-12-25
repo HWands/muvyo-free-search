@@ -2,19 +2,32 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": "HWands",
-  "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。",
+  "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经 FlareSolverr 求解。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
       "0cili.com",
       "www.0cili.com",
+      "cili.uk",
+      "wuji.me",
+      "xcili.net",
+      "18mag.net",
+      "1cili.net",
+      "cili.info",
+      "cili.cam",
+      "13mag.net",
+      "7mag.net",
+      "8ci.li",
+      "cili.st",
+      "cili404.com",
+      "0ci.li",
       "cdn.jsdelivr.net",
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "无极磁力默认直连；若你的网络里被拦截，可填 FlareSolverr 地址并打开下方「经 FlareSolverr 访问」开关。"
+      "help": "无极磁链默认直连；被 Cloudflare 拦截时插件会自动改用 FlareSolverr，需先在「连接设置」填写地址并把单次执行时限调到 180 秒以上。"
     }
   },
   "config": [
@@ -33,11 +46,11 @@
       "label": "经 FlareSolverr 访问",
       "type": "bool",
       "default": "false",
-      "help": "仅在直连被拦截时打开，会明显变慢。需先填 FlareSolverr 地址。"
+      "help": "通常不需要打开：直连被 Cloudflare 拦截时插件会自动改用 FlareSolverr。此项用于强制全部经浏览器访问，会明显变慢。"
     }
   ],
   "settings": {
-    "description": "无极磁力（0cili.com）资源搜索，返回磁力链接。默认直连，无需任何配置。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。默认直连，无需任何配置。\n\n若网络被 Cloudflare 拦截，请在「连接设置」填写 FlareSolverr 地址，并把「单次执行时限」调到 180 秒以上。",
     "sections": [
       {
         "title": "搜索设置",
@@ -57,9 +70,19 @@
       "resolve": true,
       "resolve_cost": "none",
       "link_hosts": [
-        "0cili.com"
+        "0cili.com",
+        "cili.uk",
+        "wuji.me",
+        "xcili.net",
+        "18mag.net",
+        "1cili.net",
+        "cili.info",
+        "cili.cam",
+        "13mag.net",
+        "7mag.net",
+        "8ci.li"
       ]
     }
   },
-  "release_notes": "1.1.2：安全加固。远程配置、换链令牌和链接解析给出的地址必须属于本站名单内的域名，否则不再请求；正常搜索与解析资源不受影响"
+  "release_notes": "1.1.3：0cili.com 已被 Cloudflare 403 拦截，切换到官方发布页 cili.st 给出的可用域名（cili.uk / wuji.me / xcili.net 等），支持多域名自动回退，直连被 Cloudflare 拦截时自动经 FlareSolverr 求解；仍保留旧域名令牌兼容"
 }

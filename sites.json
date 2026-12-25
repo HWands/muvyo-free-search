@@ -29,24 +29,46 @@
     },
     "hwands.wuji": {
       "name": "无极磁力",
-      "current": "https://0cili.com",
+      "current": "https://cili.uk",
       "auto_switch": false,
       "candidates": [
+        "https://cili.uk",
+        "https://wuji.me",
+        "https://xcili.net",
+        "https://1cili.net",
+        "https://cili.info",
+        "https://cili.cam",
+        "https://13mag.net",
+        "https://7mag.net",
+        "https://8ci.li",
+        "https://18mag.net",
         "https://0cili.com"
       ],
       "probe_path": "/search?q=test",
       "allowed_hosts": [
         "0cili.com",
-        "www.0cili.com"
+        "www.0cili.com",
+        "cili.uk",
+        "wuji.me",
+        "xcili.net",
+        "18mag.net",
+        "1cili.net",
+        "cili.info",
+        "cili.cam",
+        "13mag.net",
+        "7mag.net",
+        "8ci.li",
+        "cili.st",
+        "cili404.com",
+        "0ci.li"
       ],
       "expect": [
         "result-title",
-        "search?q=",
-        "无极"
+        "search?q="
       ],
-      "status": "blocked",
-      "last_check": "2026-12-25T01:31:07Z",
-      "note": "GitHub 出口访问会返回 403，并不代表站点失效；巡检只记录状态，不自动切换。"
+      "status": "ok",
+      "last_check": "2026-12-25T07:10:00Z",
+      "note": "2026-12-25 实测：0cili.com 已被 Cloudflare WAF 403（Your request was blocked.）拦截，不再是可用入口；官方发布页 https://cili.st 给出的 cili.uk / wuji.me / xcili.net / 1cili.net / cili.info / 13mag.net / 7mag.net / 8ci.li 及 0ci.li 跳转的 cili.cam 均可直连搜索并返回 50 条结果，页面结构与旧版一致（result-title、/!<id> 详情页、value=\"magnet:?...\"）。插件已改用新域名并支持多域名回退与 Cloudflare 自动 FlareSolverr。"
     },
     "hwands.wuqian": {
       "name": "吴签磁力",
