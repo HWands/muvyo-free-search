@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "author": "HWands",
   "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经 FlareSolverr 求解。",
   "min_mv_version": "3.13.0",
@@ -84,5 +84,5 @@
       ]
     }
   },
-  "release_notes": "1.1.3：0cili.com 已被 Cloudflare 403 拦截，切换到官方发布页 cili.st 给出的可用域名（cili.uk / wuji.me / xcili.net 等），支持多域名自动回退，直连被 Cloudflare 拦截时自动经 FlareSolverr 求解；仍保留旧域名令牌兼容"
+  "release_notes": "1.1.4：修复「部分来源失败」——把无极正常的 0 结果页识别为有效结果（返回空列表而非报错），并完善 Cloudflare 200 验证页与空响应识别、失败原因日志"
 }
