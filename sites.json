@@ -82,31 +82,24 @@
         "https://wuqianfz.top",
         "https://wuqianpx.top",
         "https://wuqianlu.top",
-        "https://wuqianqc.top",
-        "https://wqfabu.cc",
-        "https://wuqianso.org",
-        "https://wuqiandb.cc"
+        "https://wuqianqc.top"
       ],
       "probe_path": "/",
       "allowed_hosts": [
-        "wuqianso.org", "www.wuqianso.org", "wuqiandb.cc", "www.wuqiandb.cc",
-        "wuqianjv.top", "www.wuqianjv.top", "wuqiandv.cc", "www.wuqiandv.cc",
-        "wuqiandx.cc", "www.wuqiandx.cc", "wuqiando.cc", "www.wuqiando.cc",
-        "wuqiankv.top", "www.wuqiankv.top", "wuqianfz.top", "www.wuqianfz.top",
-        "wuqianpx.top", "www.wuqianpx.top", "wuqianlu.top", "www.wuqianlu.top",
-        "wuqianqc.top", "www.wuqianqc.top", "wuqianhv.cc", "www.wuqianhv.cc",
-        "wuqianhx.cc", "www.wuqianhx.cc", "wuqianho.cc", "www.wuqianho.cc",
-        "wuqiansc.top", "www.wuqiansc.top", "wuqiannu.top", "www.wuqiannu.top",
-        "wuqianlo.cc", "www.wuqianlo.cc", "wuqianmv.top", "www.wuqianmv.top",
-        "wqfabu.cc", "www.wqfabu.cc", "tech.imwuchong.net", "tech.imyuguo.net"
+        "wuqiandv.cc", "www.wuqiandv.cc", "wuqiandx.cc", "www.wuqiandx.cc",
+        "wuqiando.cc", "www.wuqiando.cc", "wuqiankv.top", "www.wuqiankv.top",
+        "wuqianfz.top", "www.wuqianfz.top", "wuqianpx.top", "www.wuqianpx.top",
+        "wuqianlu.top", "www.wuqianlu.top", "wuqianqc.top", "www.wuqianqc.top",
+        "wqfabu.cc", "www.wqfabu.cc", "tech.imwuchong.net", "tech.imyuguo.net",
+        "cdn.jsdelivr.net", "raw.githubusercontent.com"
       ],
       "expect": [
         "id=\"search-form\"",
         "吴签磁力"
       ],
       "status": "ok",
-      "last_check": "2026-12-25T05:30:00Z",
-      "note": "2026-12-25 复核：首页与官方地址发布页 https://wqfabu.cc 的 data-href（base64）一致给出 8 个当前官方镜像 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top / wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top，均为正常吴签首页。主域名 wuqianso.org / wuqiandb.cc 与引导页 rdata 会在多个域名组之间轮换（有时指向已被个人博客占用的 wuqianhv.cc 等），因此以 wqfabu.cc 为可信锚点，并在插件内校验页面是否为真实吴签站点。"
+      "last_check": "2026-12-25T07:30:00Z",
+      "note": "2026-12-25 复核：官方永久地址发布页 https://wqfabu.cc 的 data-href（base64）给出 8 个当前官方镜像 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top / wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top，首页均 200 可用；旧主域 wuqianso.org / wuqiandb.cc 已 302 到引导页，引导页 rdata 有时轮换到已被个人博客占用的域名。白名单已按发布页精简为 8 个镜像 + www 变体 + 发布页 + 跳转中转，站点若再次成批换域需随巡检更新。"
     },
     "hwands.dmhy": {
       "name": "动漫花园",

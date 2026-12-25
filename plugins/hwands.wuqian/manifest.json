@@ -2,17 +2,12 @@
   "api": 1,
   "id": "hwands.wuqian",
   "name": "吴签磁力",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "author": "HWands",
   "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经 FlareSolverr 通过一次后会保留一段时间，之后不再需要浏览器；未配置 FlareSolverr 时会明确提示。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
-      "wuqianso.org",
-      "www.wuqianso.org",
-      "wuqiandb.cc",
-      "www.wuqiandb.cc",
-      "wuqianjv.top",
       "wuqiandv.cc",
       "www.wuqiandv.cc",
       "wuqiandx.cc",
@@ -29,26 +24,12 @@
       "www.wuqianlu.top",
       "wuqianqc.top",
       "www.wuqianqc.top",
-      "wuqianhv.cc",
-      "www.wuqianhv.cc",
-      "wuqianhx.cc",
-      "www.wuqianhx.cc",
-      "wuqianho.cc",
-      "www.wuqianho.cc",
-      "wuqiansc.top",
-      "www.wuqiansc.top",
-      "wuqiannu.top",
-      "www.wuqiannu.top",
-      "wuqianlo.cc",
-      "www.wuqianlo.cc",
-      "wuqianmv.top",
-      "www.wuqianmv.top",
       "wqfabu.cc",
       "www.wqfabu.cc",
       "tech.imwuchong.net",
+      "tech.imyuguo.net",
       "cdn.jsdelivr.net",
-      "raw.githubusercontent.com",
-      "tech.imyuguo.net"
+      "raw.githubusercontent.com"
     ],
     "flaresolverr": {
       "help": "吴签磁力的搜索页有 Cloudflare 验证，需要经你自己部署的 FlareSolverr 通过一次（例如 http://192.168.1.10:8191）。通过后约 30 分钟内再搜索不需要浏览器。把「单次执行时限」调到 180 秒以上。"
@@ -67,7 +48,7 @@
     }
   ],
   "settings": {
-    "description": "吴签磁力（wuqianso.org 及其镜像域名）资源搜索。\n\n站点的两道验证都是自动的，不需要人工操作：\n① Cloudflare 验证：请在本页的「连接设置」里填写 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。通过一次后结果会保留约 30 分钟，期间再搜索不调用浏览器；\n② 站点自带的访问校验：插件自动完成，无需配置。\n\n国内网络下主域名可能被引到站外的引导页，插件会自动改用站点的镜像域名。",
+    "description": "吴签磁力（官方地址发布页给出的镜像域名）资源搜索。\n\n站点的两道验证都是自动的，不需要人工操作：\n① Cloudflare 验证：请在本页的「连接设置」里填写 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。通过一次后结果会保留约 30 分钟，期间再搜索不调用浏览器；\n② 站点自带的访问校验：插件自动完成，无需配置。\n\n国内网络下主域名可能被引到站外的引导页，插件会自动改用站点的镜像域名。",
     "sections": [
       {
         "title": "搜索设置",
@@ -86,28 +67,24 @@
       "resolve": true,
       "resolve_cost": "none",
       "link_hosts": [
-        "wuqianso.org",
-        "www.wuqianso.org",
-        "wuqiandb.cc",
-        "www.wuqiandb.cc",
-        "wuqianjv.top",
         "wuqiandv.cc",
+        "www.wuqiandv.cc",
         "wuqiandx.cc",
+        "www.wuqiandx.cc",
         "wuqiando.cc",
+        "www.wuqiando.cc",
         "wuqiankv.top",
+        "www.wuqiankv.top",
         "wuqianfz.top",
+        "www.wuqianfz.top",
         "wuqianpx.top",
+        "www.wuqianpx.top",
         "wuqianlu.top",
+        "www.wuqianlu.top",
         "wuqianqc.top",
-        "wuqianhv.cc",
-        "wuqianhx.cc",
-        "wuqianho.cc",
-        "wuqiansc.top",
-        "wuqiannu.top",
-        "wuqianlo.cc",
-        "wuqianmv.top"
+        "www.wuqianqc.top"
       ]
     }
   },
-  "release_notes": "1.3.3：当前镜像遇 Cloudflare / FlareSolverr 失败时自动切换官方发布页给出的其它镜像，不再卡在单一域名；FlareSolverr 求解后的域名与会话同步，LETSCHA 安全验证优先走自动通过，求解超时降到 30 秒并限制调用次数"
+  "release_notes": "1.3.4：精简域名白名单（41→22），只保留官方地址发布页当前在用的 8 个镜像及跳转、配置所需域名；默认入口同步为 wuqiandv.cc。镜像切换、LETSCHA 自动验证与 FlareSolverr 兜底保持不变"
 }
