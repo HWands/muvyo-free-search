@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuqian",
   "name": "吴签磁力",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "author": "HWands",
   "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经 FlareSolverr 通过一次后会保留一段时间，之后不再需要浏览器；未配置 FlareSolverr 时会明确提示。",
   "min_mv_version": "3.13.0",
@@ -86,5 +86,5 @@
       ]
     }
   },
-  "release_notes": "1.3.4：精简域名白名单（41→22），只保留官方地址发布页当前在用的 8 个镜像及跳转、配置所需域名；默认入口同步为 wuqiandv.cc。镜像切换、LETSCHA 自动验证与 FlareSolverr 兜底保持不变"
+  "release_notes": "1.3.5：站点每页固定 10 条，新增自动翻页（&p=N），按「资源条数」设置最多取到 50 条；单页失败时保留已取得的结果并标记 partial"
 }
