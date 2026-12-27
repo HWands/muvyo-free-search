@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.dyg22",
   "name": "电影港网",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": "HWands",
   "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
   "min_mv_version": "3.13.0",
@@ -10,9 +10,7 @@
     "domains": [
       "m.dyg22.com",
       "www.dyg22.com",
-      "dl01.dyg22.com",
-      "cdn.jsdelivr.net",
-      "raw.githubusercontent.com"
+      "dl01.dyg22.com"
     ],
     "flaresolverr": {
       "help": "电影港网默认直连；若你的网络里被拦截，可填 FlareSolverr 地址并打开下方「经 FlareSolverr 访问」开关。"
@@ -63,5 +61,5 @@
       ]
     }
   },
-  "release_notes": "1.1.2：安全加固。远程配置、换链令牌和链接解析给出的地址必须属于本站名单内的域名，否则不再请求；正常搜索与解析资源不受影响"
+  "release_notes": "1.1.3：持久化 Cloudflare 验证会话与上次可用域名，后续搜索直接复用；移除远程配置拉取并收短超时"
 }
