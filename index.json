@@ -1,6 +1,6 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 45,
+ "sequence": 46,
  "plugins": [
   {
    "id": "hwands.acgnx",
@@ -41,7 +41,7 @@
   {
    "id": "hwands.seedhub",
    "name": "SeedHub",
-   "version": "1.2.3",
+   "version": "1.2.4",
    "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
    "author": "HWands",
    "path": "plugins/hwands.seedhub",
