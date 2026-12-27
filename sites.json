@@ -9,12 +9,14 @@
       "auto_switch": false,
       "candidates": [
         "https://www.seedhub.cc",
+        "https://seedog.cc",
         "https://seedhub.cc"
       ],
       "probe_path": "/",
       "allowed_hosts": [
         "www.seedhub.cc",
         "seedhub.cc",
+        "seedog.cc",
         "keepshare.cc",
         "www.keepshare.cc"
       ],
@@ -24,8 +26,8 @@
         "SeedHub"
       ],
       "status": "blocked",
-      "last_check": "2026-12-25T01:31:06Z",
-      "note": "旧域 www.sidhub.cc 已 NXDOMAIN，过期后可能被他人注册，已从候选、白名单和插件名单中移除；seedhub.cc 301 到 www.seedhub.cc；主用 www.seedhub.cc（Cloudflare，需 FlareSolverr 求解）。插件内置多域名回退，403/验证页不触发自动切换。 2026-12-25：补充 keepshare.cc 换链域名的本地解码支持，并补齐 cdn.jsdelivr.net 在国内可能 302 到的 fastly.jsdelivr.net / gcore.jsdelivr.net。"
+  "last_check": "2026-12-27T07:16:00Z",
+  "note": "旧域 www.sidhub.cc 已 302 到 seedog.cc；www.seedhub.top / seedhub.pro 301 到 sidhub.cc，当前官方入口为 www.seedhub.cc 与 seedog.cc，两者均在 Cloudflare 强挑战后（403 Cf-Mitigated: challenge）。 2026-12-27 实测：真实浏览器约 7 秒可通过验证并正常返回 /movies/ 搜索结果，说明站点与解析结构正常；插件 1.2.3 将 FlareSolverr 求解时限放宽到 60 秒，并在超时时自动切换另一个官方入口重试（受次数与剩余时限约束），建议单次执行时限调到 240 秒以上、FlareSolverr 使用 v3.3.x 以上版本。"
     },
     "hwands.wuji": {
       "name": "无极磁力",
@@ -169,8 +171,8 @@
         "acgnx"
       ],
       "status": "down",
-      "last_check": "2026-12-25T01:31:46Z",
-      "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；share.acgnx.cc 可直连，但搜索页有一段浏览器验证（先 302 设 Cookie，再返回 503 的脚本页），需经 FlareSolverr 打开。搜索路径固定为 search.php?keyword=。 2026-12-25 复核：搜索结果里同时存在标准 magnet 链接与 https://keepshare.cc/<站点id>/magnet%3A%3Fxt%3Durn%3Abtih%3A<hash> 换链包装；插件直接从 40 位 infohash 构造磁力，并对 keepshare 包装做本地解码，无需联网访问该域名；allowed_hosts 保留以便解析用户粘贴的换链。"
+  "last_check": "2026-12-27T07:15:00Z",
+  "note": "2026-12-19 实测：旧主域 share.acgnx.se 在国内的域名解析被污染且 TLS 握手被阻断，直连打不开；share.acgnx.net 301 到 share.acgnx.cc；搜索路径固定为 search.php?keyword=。 2026-12-27 复核：share.acgnx.cc 直连现会进入 302 设 Cookie → 503 脚本页的循环（mv.fetch 报连续跳转超过 3 次）；真实浏览器约 9 秒可通过并正常返回 40 条/页、共 27 页结果。插件 1.2.4 将 FlareSolverr 求解时限放宽到 60 秒并限制单次运行最多 3 次求解，建议单次执行时限调到 240 秒以上、FlareSolverr 使用 v3.3.x 以上版本。搜索结果里同时存在标准 magnet 链接与 https://keepshare.cc/<站点id>/magnet%3A%3Fxt%3Durn%3Abtih%3A<hash> 换链包装，插件本地解码无需联网访问该域名。"
     },
     "hwands.dyg22": {
       "name": "电影港网",

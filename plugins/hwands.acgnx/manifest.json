@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.acgnx",
   "name": "ACGNX 末日动漫",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "author": "HWands",
   "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，从种子链接提取 infohash 直接返回磁力。主域名 share.acgnx.se 在国内已无法直连，改用可直连的 .cc 域名；需在插件设置里填写 FlareSolverr 地址。",
   "min_mv_version": "3.13.0",
@@ -20,7 +20,7 @@
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "末日动漫有一段浏览器验证，直连拿不到内容。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。"
+      "help": "末日动漫有一段浏览器验证，直连拿不到内容。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。"
     }
   },
   "config": [
@@ -36,7 +36,7 @@
     }
   ],
   "settings": {
-    "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘。\n\n旧主域名 share.acgnx.se 在国内已无法直连（域名解析被污染），现改用可直连的 share.acgnx.cc；站点有浏览器验证，请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。",
+    "description": "ACGNX 末日动漫（share.acgnx.cc）资源搜索，结果直接带磁力链接，点「离线下载」即可提交到网盘。\n\n旧主域名 share.acgnx.se 在国内已无法直连（域名解析被污染），现改用可直连的 share.acgnx.cc；站点有浏览器验证，请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。",
     "sections": [
       {
         "title": "搜索设置",
@@ -63,5 +63,5 @@
       ]
     }
   },
-  "release_notes": "1.2.3：站点每页固定 40 条，新增按 &page=N 自动翻页（最多 5 页，按「资源条数」凑够即止），并去重与标记部分结果"
+  "release_notes": "1.2.4：FlareSolverr 求解时限放宽到 60 秒并限制单次运行最多 3 次求解，应对站点升级后的浏览器验证"
 }

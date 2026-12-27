@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "author": "HWands",
   "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
   "min_mv_version": "3.13.0",
@@ -10,6 +10,7 @@
     "domains": [
       "www.seedhub.cc",
       "seedhub.cc",
+      "seedog.cc",
       "keepshare.cc",
       "www.keepshare.cc",
       "fastly.jsdelivr.net",
@@ -18,7 +19,7 @@
       "raw.githubusercontent.com"
     ],
     "flaresolverr": {
-      "help": "SeedHub 全站受 Cloudflare 人机验证保护，直连打不开。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。"
+      "help": "SeedHub 全站受 Cloudflare 人机验证保护，直连打不开。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。"
     }
   },
   "config": [
@@ -45,7 +46,7 @@
     }
   ],
   "settings": {
-    "description": "SeedHub 资源搜索，返回磁力链接。\n\n站点已启用 Cloudflare 人机验证：请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 180 秒以上。\n\n搜索会先用浏览器通过验证，之后的页面复用验证结果以加快速度。",
+    "description": "SeedHub 资源搜索，返回磁力链接。\n\n站点已启用 Cloudflare 人机验证：请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。\n\n搜索会先用浏览器通过验证，之后的页面复用验证结果以加快速度。",
     "sections": [
       {
         "title": "搜索设置",
@@ -67,10 +68,11 @@
       "link_hosts": [
         "www.seedhub.cc",
         "seedhub.cc",
+        "seedog.cc",
         "keepshare.cc",
         "www.keepshare.cc"
       ]
     }
   },
-  "release_notes": "1.2.2：补充换链域名与远程配置可能跳转的 CDN 域名；支持本地解码 keepshare.cc 换链包装，并完善 Cloudflare 验证页识别"
+  "release_notes": "1.2.3：FlareSolverr 求解时限放宽到 60 秒；新增当前官方域名 seedog.cc，求解超时可自动切换官方入口重试"
 }
