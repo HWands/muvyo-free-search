@@ -76,6 +76,18 @@ INFO_JS = r"""
 })()
 """
 
+FRAME_JS = r"""
+(function(){
+  try {
+    var f = document.querySelector('iframe[src*="challenges.cloudflare.com"]');
+    if (!f) return '';
+    var r = f.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return '';
+    return JSON.stringify({x: r.left + 30, y: r.top + Math.min(30, r.height / 2), w: r.width, h: r.height});
+  } catch (e) { return ''; }
+})()
+"""
+
 HTML_JS = r"""
 (function(){
   try {
@@ -254,6 +266,14 @@ class ChromeSession:
         r = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True, "awaitPromise": True})
         return (r.get("result") or {}).get("value")
 
+    def click(self, x, y):
+        try:
+            for typ in ("mousePressed", "mouseReleased"):
+                self.send("Input.dispatchMouseEvent", {"type": typ, "x": float(x), "y": float(y), "button": "left", "clickCount": 1}, timeout=8)
+            return True
+        except Exception:
+            return False
+
     # ---------- main entry ----------
     def fetch(self, url, timeout_s):
         """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua, passed)。
@@ -265,6 +285,7 @@ class ChromeSession:
         passed = False
         reloaded = False
         info = {}
+        clicked_at = 0.0
         while time.time() - t0 < timeout_s:
             self.pump(MAX_BODY_POLL)
             try:
@@ -275,6 +296,17 @@ class ChromeSession:
             if info.get("ready") == "complete" and not info.get("cf") and info.get("len", 0) > 20:
                 passed = True
                 break
+            # 若出现 Turnstile / 人机验证 iframe，自动点一下复选框（每 5 秒最多一次）
+            if info.get("cf") and time.time() - clicked_at > 5:
+                try:
+                    fr = self.eval(FRAME_JS)
+                    if fr:
+                        rect = json.loads(fr)
+                        if self.click(rect.get("x", 0), rect.get("y", 0)):
+                            clicked_at = time.time()
+                            self.log("检测到人机验证框，已自动点击")
+                except Exception:
+                    pass
             # 20 秒还卡在验证页：重新加载一次重新抽取挑战（实测在机房 IP 上能显著提高通过率）；
             # 只重载一次，之后一直等到超时，避免反复打断验证进度
             if not reloaded and time.time() - t0 > 20:

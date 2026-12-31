@@ -56,6 +56,7 @@ hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同�
 - 单次求解上限 60 秒，覆盖各插件的 `max_timeout`（吴签/无极/电影港/蜜柑/SeedHub 45 秒，ACGNX 60 秒）。
 - 插件传入的 `cookies` 参数会被忽略：Chrome 自己的配置目录会保留各站点 Cookie，效果相同。
 - 不会把 HTTP 200 的 Cloudflare 验证页误判为成功：只要页面还是「请稍候…/Just a moment…」，一律按失败返回，交给插件换镜像或重试。
+- 检测到 Turnstile / 人机验证 iframe 时会自动点一下复选框（每 5 秒最多一次）；20 秒仍停在验证页时重载一次。
 
 ## 内存控制
 
