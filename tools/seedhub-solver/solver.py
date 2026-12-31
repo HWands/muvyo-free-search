@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+本机 FlareSolverr 兼容求解器（用于 SeedHub 等被 Cloudflare 托管验证拦截的站点）
+
+原理：用本机已安装的 Chrome（必须有界面，--headless 会被识别）真实打开页面，
+等 Cloudflare 验证通过后，把 HTML / Cookie / User-Agent 按 FlareSolverr 的
+API 格式返回。Muvyo 里把「FlareSolverr 地址」指向本服务即可直接使用，
+无需修改插件。
+
+用法：
+    pip install websocket-client
+    python solver.py --port 8192
+
+接口（与 FlareSolverr v3.x 兼容）：
+    GET  /            -> 200  "FlareSolverr is ready!"
+    POST /v1          -> {"cmd":"request.get","url":"...","maxTimeout":45000}
+                         返回 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
+
+说明：
+- 首次启动会打开一个最小化的 Chrome 窗口（不要关闭它），之后所有请求复用它；
+- Chrome 会把 cf_clearance 存在持久化配置目录里，后续请求通常 1~2 秒完成；
+- 如果求解失败，先看一下 Chrome 窗口里显示什么，或确认本机网络能打开站点。
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+try:
+    import websocket  # websocket-client
+except ImportError:
+    sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
+    raise
+
+VERSION = "3.4.6-local"
+DEFAULT_TIMEOUT = 50.0          # 秒，硬上限（Muvyo 自身约 55 秒切断）
+MAX_BODY_POLL = 0.35
+
+CHROME_CANDIDATES = [
+    os.environ.get("CHROME_PATH") or "",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+]
+
+INFO_JS = r"""
+(function(){
+  try {
+    var t = document.title || '';
+    var txt = document.body ? (document.body.innerText || '') : '';
+    var cf = /Just a moment|请稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human/i.test(t)
+      || !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, script[src*="challenge-platform"], iframe[src*="challenges.cloudflare.com"]');
+    return JSON.stringify({t: t.slice(0,80), ready: document.readyState, url: location.href, len: txt.length, cf: !!cf});
+  } catch (e) { return JSON.stringify({err: String(e)}); }
+})()
+"""
+
+HTML_JS = r"""
+(function(){
+  try {
+    var dt = '';
+    if (document.doctype) {
+      dt = '<!DOCTYPE ' + document.doctype.name + '>' + '\n';
+    }
+    return dt + (document.documentElement ? document.documentElement.outerHTML : '');
+  } catch (e) { return ''; }
+})()
+"""
+
+
+def find_chrome(explicit):
+    for c in [explicit or ""] + CHROME_CANDIDATES:
+        if c and os.path.isfile(c):
+            return c
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        p = None
+        for d in os.environ.get("PATH", "").split(os.pathsep):
+            cand = os.path.join(d, name)
+            if os.path.isfile(cand):
+                p = cand
+                break
+        if p:
+            return p
+    return None
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+class ChromeSession:
+    def __init__(self, chrome_path, profile_dir, log):
+        self.chrome_path = chrome_path
+        self.profile_dir = profile_dir
+        self.log = log
+        self.proc = None
+        self.ws = None
+        self.port = None
+        self.mid = 0
+        self.events = []
+        self.last_doc = None  # (status, headers, url)
+
+    # ---------- lifecycle ----------
+    def alive(self):
+        return self.proc is not None and self.proc.poll() is None and self.ws is not None
+
+    def close(self):
+        try:
+            if self.ws:
+                self.ws.close()
+        except Exception:
+            pass
+        self.ws = None
+        try:
+            if self.proc and self.proc.poll() is None:
+                self.proc.terminate()
+        except Exception:
+            pass
+        self.proc = None
+
+    def start(self):
+        self.close()
+        pathlib.Path(self.profile_dir).mkdir(parents=True, exist_ok=True)
+        self.port = free_port()
+        args = [
+            self.chrome_path,
+            "--remote-debugging-port=%d" % self.port,
+            "--user-data-dir=%s" % self.profile_dir,
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-blink-features=AutomationControlled",
+            "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding",
+            "--window-size=1366,900",
+            "--lang=zh-CN",
+        ]
+        if sys.platform.startswith("linux"):
+            args.append("--no-sandbox")
+        else:
+            args.append("--start-minimized")
+        args.append("about:blank")
+        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ws_url = None
+        for _ in range(60):
+            time.sleep(0.25)
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:%d/json" % self.port, timeout=2) as r:
+                    tabs = json.load(r)
+                for t in tabs:
+                    if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
+                        ws_url = t["webSocketDebuggerUrl"]
+                        break
+                if ws_url:
+                    break
+            except Exception:
+                if self.proc.poll() is not None:
+                    raise RuntimeError("Chrome 启动后立即退出（exit=%s），请检查 Chrome 路径或先关闭同配置目录的旧窗口" % self.proc.returncode)
+        if not ws_url:
+            raise RuntimeError("Chrome 调试端口未就绪")
+        self.ws = websocket.create_connection(ws_url, timeout=10)
+        self.mid = 0
+        self.send("Page.enable")
+        self.send("Network.enable")
+
+    # ---------- cdp helpers ----------
+    def _recv(self, timeout):
+        if timeout <= 0:
+            return None
+        try:
+            self.ws.settimeout(min(timeout, 0.5))
+            raw = self.ws.recv()
+        except websocket.WebSocketTimeoutException:
+            return None
+        except Exception:
+            return None
+        if not raw:
+            return None
+        try:
+            return json.loads(raw)
+        except Exception:
+            return None
+
+    def pump(self, duration):
+        end = time.time() + duration
+        while time.time() < end:
+            msg = self._recv(end - time.time())
+            if msg:
+                self.events.append(msg)
+                self._track(msg)
+
+    def _track(self, msg):
+        if msg.get("method") == "Network.responseReceived":
+            p = msg.get("params") or {}
+            resp = p.get("response") or {}
+            if p.get("type") == "Document":
+                self.last_doc = (resp.get("status"), resp.get("headers") or {}, resp.get("url") or "")
+
+    def send(self, method, params=None, timeout=20):
+        self.mid += 1
+        i = self.mid
+        self.ws.send(json.dumps({"id": i, "method": method, "params": params or {}}))
+        deadline = time.time() + timeout
+        while True:
+            left = deadline - time.time()
+            if left <= 0:
+                raise TimeoutError("CDP 命令超时: %s" % method)
+            msg = self._recv(left)
+            if not msg:
+                continue
+            if msg.get("id") == i:
+                if "error" in msg:
+                    raise RuntimeError("CDP %s 失败: %s" % (method, msg["error"]))
+                return msg.get("result") or {}
+            self.events.append(msg)
+            self._track(msg)
+
+    def eval(self, expr):
+        r = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True, "awaitPromise": True})
+        return (r.get("result") or {}).get("value")
+
+    # ---------- main entry ----------
+    def fetch(self, url, timeout_s):
+        """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua)。"""
+        self.events = []
+        self.last_doc = None
+        t0 = time.time()
+        self.send("Page.navigate", {"url": url}, timeout=15)
+        reloaded = False
+        passed = False
+        info = {}
+        while time.time() - t0 < timeout_s:
+            self.pump(MAX_BODY_POLL)
+            try:
+                v = self.eval(INFO_JS)
+                info = json.loads(v) if v else {}
+            except Exception:
+                info = {}
+            if info.get("ready") == "complete" and not info.get("cf") and info.get("len", 0) > 20:
+                passed = True
+                break
+            # 打开 18 秒还没过：重新加载一次，重新抽一次挑战
+            if not reloaded and time.time() - t0 > 18:
+                reloaded = True
+                self.log("页面停在验证中（%r），重新加载一次" % str(info.get("t", ""))[:40])
+                try:
+                    self.send("Page.navigate", {"url": url}, timeout=15)
+                except Exception:
+                    pass
+            # 页面被 CF 自行刷新/跳转时补一点时间
+        # 收尾：等 document 完成
+        if passed:
+            for _ in range(12):
+                try:
+                    v = self.eval(INFO_JS)
+                    info = json.loads(v) if v else info
+                except Exception:
+                    pass
+                if info.get("ready") == "complete":
+                    break
+                self.pump(0.25)
+
+        html = ""
+        try:
+            html = self.eval(HTML_JS) or ""
+        except Exception:
+            pass
+        final_url = info.get("url") or url
+        ua = ""
+        try:
+            ua = self.eval("navigator.userAgent") or ""
+        except Exception:
+            pass
+        cookies = []
+        try:
+            raw = self.send("Network.getAllCookies", timeout=10).get("cookies", [])
+            host = _host_of(final_url)
+            for c in raw:
+                d = (c.get("domain") or "").lstrip(".").lower()
+                if d and (host == d or host.endswith("." + d)):
+                    cookies.append({
+                        "name": c.get("name", ""),
+                        "value": c.get("value", ""),
+                        "domain": c.get("domain", ""),
+                        "path": c.get("path", "/"),
+                        "expires": c.get("expires", -1),
+                        "httpOnly": bool(c.get("httpOnly")),
+                        "secure": bool(c.get("secure")),
+                    })
+        except Exception:
+            pass
+        status = 200
+        headers = {"content-type": "text/html; charset=UTF-8"}
+        if self.last_doc:
+            status = self.last_doc[0] or status
+            if isinstance(self.last_doc[1], dict):
+                headers = {str(k).lower(): str(v) for k, v in self.last_doc[1].items()}
+        if not passed:
+            return status, final_url, headers, html, cookies, ua
+        return status, final_url, headers, html, cookies, ua
+
+
+def _host_of(u):
+    try:
+        h = u.split("://", 1)[1].split("/", 1)[0].split("?")[0]
+        if "@" in h:
+            h = h.split("@", 1)[1]
+        if ":" in h:
+            h = h.split(":", 1)[0]
+        return h.lower()
+    except Exception:
+        return ""
+
+
+class Solver:
+    def __init__(self, args):
+        self.args = args
+        self.lock = threading.Lock()
+        self.chrome = None
+
+    def log(self, msg):
+        if self.args.quiet:
+            return
+        sys.stdout.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), msg))
+        sys.stdout.flush()
+
+    def ensure_chrome(self):
+        if self.chrome and self.chrome.alive():
+            return self.chrome
+        if self.chrome:
+            self.chrome.close()
+        self.chrome = ChromeSession(self.args.chrome_path, self.args.profile, self.log)
+        self.chrome.start()
+        self.log("Chrome 已启动（配置目录 %s）" % self.args.profile)
+        return self.chrome
+
+    def solve(self, url, timeout_s):
+        with self.lock:
+            start_ms = int(time.time() * 1000)
+            try:
+                ch = self.ensure_chrome()
+                status, final_url, headers, html, cookies, ua = ch.fetch(url, timeout_s)
+            except Exception as e:
+                self.log("求解异常: %s: %s" % (type(e).__name__, e))
+                if self.chrome:
+                    self.chrome.close()
+                return {
+                    "status": "error",
+                    "message": "Error solving the challenge. %s" % e,
+                    "solution": {"url": url, "status": 0, "headers": {}, "response": "", "cookies": [], "userAgent": ""},
+                    "startTimestamp": start_ms,
+                    "endTimestamp": int(time.time() * 1000),
+                    "version": VERSION,
+                }
+            elapsed = time.time() - start_ms / 1000.0
+            low = (html or "").lower()
+            blocked = ("just a moment" in low[:2000] or "请稍候" in low[:1500] or "challenge-platform" in low[:4000]) and status in (403, 503)
+            ok = status == 200 and len(html or "") > 200 and not blocked
+            if ok:
+                self.log("通过 %s -> %d, %d 字节, %.1fs, cookies=%d" % (url[:80], status, len(html), elapsed, len(cookies)))
+                return {
+                    "status": "ok",
+                    "message": "Challenge solved!",
+                    "solution": {
+                        "url": final_url,
+                        "status": status,
+                        "headers": headers,
+                        "response": html,
+                        "cookies": cookies,
+                        "userAgent": ua,
+                    },
+                    "startTimestamp": start_ms,
+                    "endTimestamp": int(time.time() * 1000),
+                    "version": VERSION,
+                }
+            self.log("失败 %s -> %d, %d 字节, %.1fs（仍停留在验证页）" % (url[:80], status, len(html or ""), elapsed))
+            return {
+                "status": "error",
+                "message": "Error solving the challenge. Timeout after %.1f seconds." % timeout_s,
+                "solution": {
+                    "url": final_url,
+                    "status": status,
+                    "headers": headers,
+                    "response": html,
+                    "cookies": cookies,
+                    "userAgent": ua,
+                },
+                "startTimestamp": start_ms,
+                "endTimestamp": int(time.time() * 1000),
+                "version": VERSION,
+            }
+
+
+SOLVER = None
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        if SOLVER and not SOLVER.args.quiet:
+            sys.stdout.write("[%s] %s %s\n" % (time.strftime("%H:%M:%S"), self.command, self.path))
+            sys.stdout.flush()
+
+    def _json(self, code, obj):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        data = b"FlareSolverr is ready!"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(n) if n else b"{}"
+            body = json.loads(raw.decode("utf-8", "ignore") or "{}")
+        except Exception:
+            self._json(400, {"status": "error", "message": "bad json", "version": VERSION})
+            return
+        cmd = body.get("cmd") or ""
+        if cmd != "request.get":
+            self._json(200, {"status": "error", "message": "unsupported cmd: %s" % cmd, "version": VERSION})
+            return
+        url = body.get("url") or ""
+        if not url.startswith("http"):
+            self._json(200, {"status": "error", "message": "bad url", "version": VERSION})
+            return
+        timeout_ms = body.get("maxTimeout") or body.get("max_timeout") or 45000
+        try:
+            timeout_s = float(timeout_ms) / 1000.0
+        except Exception:
+            timeout_s = 45.0
+        timeout_s = max(10.0, min(timeout_s, DEFAULT_TIMEOUT))
+        out = SOLVER.solve(url, timeout_s)
+        self._json(200, out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="本机 FlareSolverr 兼容求解器（真实 Chrome）")
+    ap.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0（局域网可访问）")
+    ap.add_argument("--port", type=int, default=8192, help="监听端口，默认 8192（避开 NAS 上的 8191）")
+    ap.add_argument("--chrome", dest="chrome_path", default="", help="Chrome 可执行文件路径，默认自动查找")
+    ap.add_argument("--profile", default="", help="Chrome 配置目录，默认放在用户目录下的 .muvyo-solver")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args()
+    if not args.profile:
+        base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(pathlib.Path.home())
+        args.profile = os.path.join(base, "muvyo-seedhub-solver", "chrome-profile")
+    args.chrome_path = find_chrome(args.chrome_path)
+    if not args.chrome_path:
+        sys.stderr.write("找不到 Chrome 或 Edge，请用 --chrome 指定路径，或设置环境变量 CHROME_PATH\n")
+        return 2
+    global SOLVER
+    SOLVER = Solver(args)
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    srv.daemon_threads = True
+    print("SeedHub 本地求解器已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
+    print("在 Muvyo 的 FlareSolverr 地址里填 http://<本机局域网IP>:%d 即可。" % args.port)
+    print("首次请求会打开一个最小化的 Chrome 窗口，请保持它运行；Ctrl+C 退出。")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\n正在退出…")
+    finally:
+        if SOLVER and SOLVER.chrome:
+            SOLVER.chrome.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
