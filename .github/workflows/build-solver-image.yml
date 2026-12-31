@@ -41,8 +41,9 @@ jobs:
         run: |
           OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           IMG="ghcr.io/$OWNER/hwsolver"
+          TAG="$IMG:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
           echo "IMG=$IMG" >> "$GITHUB_ENV"
-          echo "TAG=$IMG:sha-${GITHUB_SHA::7}-${{ matrix.arch }}" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           uname -m
           docker build --build-arg "TARGETARCH=${{ matrix.arch }}" -t "$TAG" tools/hwsolver
           docker image inspect "$TAG" --format 'image arch={{.Architecture}} os={{.Os}}'
