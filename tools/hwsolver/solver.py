@@ -158,7 +158,7 @@ class ChromeSession:
             "--disable-renderer-backgrounding",
             "--window-size=1366,900",
             "--lang=zh-CN",
-            # ---- 控制内存占用：关掉用不到的扩展/同步/翻译/后台网络，限制渲染进程数与 V8 堆 ----
+            # ---- 控制内存占用：关掉用不到的扩展/同步/翻译/后台网络（保留默认渲染与 JS 能力，确保过 Cloudflare 验证） ----
             "--disable-extensions",
             "--disable-component-update",
             "--disable-background-networking",
@@ -167,9 +167,6 @@ class ChromeSession:
             "--disable-translate",
             "--mute-audio",
             "--metrics-recording-only",
-            "--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion",
-            "--renderer-process-limit=2",
-            "--js-flags=--max-old-space-size=256",
             "--disk-cache-size=67108864",
         ]
         if sys.platform.startswith("linux"):

@@ -60,7 +60,7 @@ hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同�
 ## 内存控制
 
 - 容器在 Compose 里限制 `mem_limit: 1g`（`memswap_limit: 1g`，不给 swap），实测求解后常驻约 210~350MB；即使 Chrome 异常涨内存，也只影响本容器，NAS 和 Muvyo 不受影响。
-- Chrome 启动参数已裁剪：禁用扩展、同步、翻译、组件更新、后台网络、媒体路由等常驻功能，`--renderer-process-limit=2`、`--js-flags=--max-old-space-size=256`、`--disable-dev-shm-usage`，共享内存 `shm_size` 只要 256MB。
+- Chrome 启动参数已裁剪：禁用扩展、同步、翻译、组件更新、后台网络、媒体路由等常驻功能，加 `--disable-dev-shm-usage`、`--disk-cache-size=64MB`，共享内存 `shm_size` 只要 256MB；刻意不限制 JS 堆/渲染进程/GPU，避免影响 Cloudflare 验证。
 - Xvfb 虚拟屏 1366x900x24，只占几 MB。
 
 ## 自检（可选）
