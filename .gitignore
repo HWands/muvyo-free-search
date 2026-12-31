@@ -8,8 +8,7 @@ repo-signing.pem
 *.pem
 *.key
 
-# 签名脚本从 Muvyo 开发者页下载，不必放进仓库
-mv_addon.py
+# 签名脚本 mv_addon.py 是公开工具（不含任何密钥），提交到仓库供每日自动更新工作流使用
 
 .DS_Store
 __pycache__/

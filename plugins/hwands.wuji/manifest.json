@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "author": "HWands",
   "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经 FlareSolverr 求解。",
   "min_mv_version": "3.13.0",
@@ -22,7 +22,8 @@
       "8ci.li",
       "cili.st",
       "cili404.com",
-      "0ci.li"
+      "0ci.li",
+      "xn--mag-zna.net"
     ],
     "flaresolverr": {
       "help": "无极磁链默认直连；被 Cloudflare 拦截时插件会自动改用 FlareSolverr，需先在「连接设置」填写地址并把单次执行时限调到 180 秒以上。"
@@ -78,9 +79,10 @@
         "cili.cam",
         "13mag.net",
         "7mag.net",
-        "8ci.li"
+        "8ci.li",
+        "xn--mag-zna.net"
       ]
     }
   },
-  "release_notes": "1.1.5：记住上次可用域名并持久化 Cloudflare 验证会话，后续搜索直接复用；移除每次调用的远程配置请求并缩短直连超时"
+  "release_notes": "自动巡检（2026-12-31）：新增可用域名 xn--mag-zna.net。1.1.5：记住上次可用域名并持久化 Cloudflare 验证会话，后续搜索直接复用；移除每次调用的远程配置请求并缩短直连超时"
 }

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.seedhub",
   "name": "SeedHub",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "author": "HWands",
   "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的 FlareSolverr 地址；未填写时会明确提示，而不是返回空结果。",
   "min_mv_version": "3.13.0",
@@ -11,11 +11,14 @@
       "www.seedhub.cc",
       "seedhub.cc",
       "seedog.cc",
+      "seeduck.cc",
+      "hubdog.cc",
+      "sidhub.cc",
       "keepshare.cc",
       "www.keepshare.cc"
     ],
     "flaresolverr": {
-      "help": "SeedHub 全站受 Cloudflare 人机验证保护，直连打不开。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。"
+      "help": "SeedHub 全站受 Cloudflare 人机验证保护，直连打不开。在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本、住宅网络出口。插件每次最多等 45 秒就会给出结果；若 FlareSolverr 一直超时，可在「应急通道」里填一次浏览器里的 cf_clearance（约 30 分钟有效）。"
     }
   },
   "config": [
@@ -39,16 +42,38 @@
       "step": 1,
       "unit": "条",
       "default": "20"
+    },
+    {
+      "key": "seedhub_cookie",
+      "label": "cf_clearance（应急，可选）",
+      "type": "secret",
+      "multiline": true,
+      "width": "full",
+      "help": "FlareSolverr 一直超时时的应急直连通道。用能打开 SeedHub 的浏览器访问一次站点，按 F12 → 网络 → 任一 seedhub 请求 → 请求头，复制 Cookie 里的 cf_clearance=... 粘贴到这里（也可以粘贴整行 Cookie）。有效期约 30 分钟，且要求 Muvyo 的出口 IP 与该浏览器一致。留空则只走 FlareSolverr。"
+    },
+    {
+      "key": "seedhub_ua",
+      "label": "浏览器 User-Agent（可选）",
+      "type": "text",
+      "width": "full",
+      "help": "填了 cf_clearance 时一并填写复制 Cookie 的那个浏览器的 User-Agent（F12 → 网络 → 请求头里的 User-Agent）；留空则使用插件默认的 Chrome 131 UA。"
     }
   ],
   "settings": {
-    "description": "SeedHub 资源搜索，返回磁力链接。\n\n站点已启用 Cloudflare 人机验证：请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。\n\n浏览器验证成功后会保存会话（约 25 分钟），后续搜索、详情页和换链直接复用，加载速度会明显快于首次。",
+    "description": "SeedHub 资源搜索，返回磁力链接。\n\n站点已启用 Cloudflare 人机验证：请在插件设置的「连接设置」里填写你部署的 FlareSolverr 地址（例如 http://192.168.1.10:8191，不带 /v1），并把「单次执行时限」调到 240 秒以上；FlareSolverr 请使用 v3.3.x 或更新版本。\n\n浏览器验证成功后会保存会话（约 25 分钟），后续搜索、详情页和换链直接复用，加载速度会明显快于首次。已内置 6 个官方入口（www.seedhub.cc、seedog.cc、seeduck.cc、hubdog.cc、sidhub.cc、seedhub.cc），每次求解最多等 45 秒。\n\n如果 FlareSolverr 一直超时，可在「应急通道」里填一次自己浏览器里的 cf_clearance（约 30 分钟有效，需与 Muvyo 同一出口 IP）。",
     "sections": [
       {
         "title": "搜索设置",
         "fields": [
           "seedhub_movies",
           "seedhub_results"
+        ]
+      },
+      {
+        "title": "应急通道（FlareSolverr 超时时可选）",
+        "fields": [
+          "seedhub_cookie",
+          "seedhub_ua"
         ]
       }
     ]
@@ -65,10 +90,13 @@
         "www.seedhub.cc",
         "seedhub.cc",
         "seedog.cc",
+        "seeduck.cc",
+        "hubdog.cc",
+        "sidhub.cc",
         "keepshare.cc",
         "www.keepshare.cc"
       ]
     }
   },
-  "release_notes": "1.2.4：持久化 Cloudflare 验证会话（约 25 分钟），搜索、详情页与换链复用会话直连，不再每次重新求解；去掉每次调用的远程配置拉取，缩短首次等待"
+  "release_notes": "1.2.5：跟随官方发布页补齐内容入口 seeduck.cc、hubdog.cc、sidhub.cc；FlareSolverr 等待时间收到 45 秒（低于 Muvyo 55 秒强制切断线），超时不再换入口重复等待；新增可选应急直连通道（填写浏览器 cf_clearance 即可直连，约 30 分钟有效）。"
 }

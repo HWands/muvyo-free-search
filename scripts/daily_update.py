@@ -1,0 +1,740 @@
+#!/usr/bin/env python3
+"""每日域名巡检与插件自动完善。
+
+做什么：
+1. 从各站点的官方发布页 / 接口发现最新可用域名（SeedHub 发布页接口、吴签地址发布页、
+   无极地址发布页；其余站点只探测已有候选）。
+2. 探测 sites.json 中所有候选域名的状态（ok / blocked / down / hijacked）。
+3. 把新发现的、属于该站点家族且能访问的域名补进 sites.json，并同步到对应插件：
+   manifest 的 permissions.domains / capabilities.search.link_hosts、源码里的
+   SITE_HOSTS / FALLBACK_BASES / SEARCH_BASES 数组，同时递增补丁版本号。
+4. 有签名凭据（mv_addon.py、muvyo-signing.json、repo-signing.pem）且存在 src/ 时，
+   自动重新签名改动的插件并重签仓库索引（先统一 LF 再签）。
+5. 输出 Markdown 报告；没有任何实际变化时不修改文件。
+
+设计原则：
+- 只加不删：旧域名可能仍被旧令牌引用，保留在白名单里，只有官方发布页明确移除且
+  探测失败的不再放进候选。
+- 403 / 429 / Cloudflare 验证页 / 5xx 视为 blocked（可能只是需要验证），不当作失效；
+  只有连接失败、404/410、跳出白名单、页面特征不符才视为 down / hijacked。
+- 发现源被 Cloudflare 拦住时不会误判，脚本继续用 sites.json 里已有候选；本机带 Chrome
+  时可加 --chrome 用真实浏览器读取 SeedHub 发布页接口。
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SITES_FILE = ROOT / "sites.json"
+SRC_DIR = ROOT / "src"
+PLUGINS_DIR = ROOT / "plugins"
+
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+TIMEOUT = 12
+MAX_BODY = 300_000
+
+# 每个站点的域名家族规则：只有匹配该正则的主机才允许自动加入白名单，避免被第三方页面
+# 里的推广链接带偏。js_hosts / js_bases 是源码里的域名数组变量名。
+PLUGIN_RULES = {
+    "hwands.seedhub": {
+        "family": r"^(?:www\.)?(?:seedhub|seedog|seeduck|hubdog|sidhub)\.(?:cc|top|icu|pro)$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": ["FALLBACK_BASES"],
+        "exclude": ["keepshare.cc", "www.keepshare.cc"],
+    },
+    "hwands.wuji": {
+        "family": (r"^(?:www\.)?(?:[a-z0-9-]+\.)*"
+                   r"(?:cili\.(?:uk|info|cam|st)|wuji\.me|xcili\.net|"
+                   r"\d*cili\.(?:net|com|cc)|(?:1[38]|7|6|9|0)?mag\.net|8ci\.li|0ci\.li|xn--mag-zna\.net)$"),
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": ["SEARCH_BASES"],
+        "exclude": ["viayoo.com", "www.viayoo.com"],
+    },
+    "hwands.wuqian": {
+        "family": r"^(?:www\.)?wuqian[a-z0-9]*\.(?:cc|top|org|net)$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": [],
+        "exclude": ["wqfabu.cc", "www.wqfabu.cc"],
+    },
+    "hwands.acgnx": {
+        "family": r"^(?:www\.)?share\.acgnx\.(?:cc|net)$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": ["FALLBACK_BASES"],
+        "exclude": [],
+    },
+    "hwands.dmhy": {
+        "family": r"^(?:www\.)?(?:share\.)?dmhy\.org$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": [],
+        "exclude": [],
+    },
+    "hwands.mikan": {
+        "family": r"^(?:www\.)?(?:mikanani\.me|mikanime\.tv)$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": [],
+        "exclude": [],
+    },
+    "hwands.dyg22": {
+        "family": r"^(?:www\.|m\.|dl\d+\.)?dyg22\.com$",
+        "js_hosts": ["SITE_HOSTS"],
+        "js_bases": [],
+        "exclude": [],
+    },
+    "hwands.telegram": {
+        "family": r"^(?:www\.)?(?:t\.me|telegram\.me|telegra\.ph)$",
+        "js_hosts": [],
+        "js_bases": [],
+        "exclude": [],
+    },
+}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
+def now_iso():
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def today_str():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def normalize_host(value):
+    """把发布页里的主机名规范成小写 ASCII（中文域名转 punycode）。"""
+    value = str(value or "").strip().strip(".").lower()
+    if not value or "/" in value or " " in value:
+        return ""
+    try:
+        if any(ord(c) > 127 for c in value):
+            value = value.encode("idna").decode("ascii")
+    except Exception:
+        return ""
+    if not re.fullmatch(r"[a-z0-9.-]+", value) or "." not in value:
+        return ""
+    return value
+
+
+def host_of(url):
+    try:
+        return (urllib.parse.urlparse(url).hostname or "").lower()
+    except Exception:
+        return ""
+
+
+def http_get(url, timeout=TIMEOUT, follow=True, max_redirects=5):
+    """返回 (status, body, final_url, note)。status=0 表示连接层失败。"""
+    current = url
+    for _ in range(max_redirects + 1):
+        req = urllib.request.Request(current, headers={
+            "User-Agent": UA,
+            "Accept-Language": "zh-CN,zh;q=0.9",
+            "Accept": "text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8",
+        })
+        try:
+            with OPENER.open(req, timeout=timeout) as resp:
+                status = resp.status
+                body = resp.read(MAX_BODY).decode("utf-8", errors="ignore")
+                location = resp.headers.get("Location", "")
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            location = exc.headers.get("Location", "") if exc.headers else ""
+            try:
+                body = exc.read(MAX_BODY).decode("utf-8", errors="ignore")
+            except Exception:
+                body = ""
+        except Exception as exc:
+            return 0, "", current, f"{type(exc).__name__}: {exc}"
+
+        if follow and status in (301, 302, 303, 307, 308) and location:
+            current = urllib.parse.urljoin(current, location)
+            continue
+        if not follow and status in (301, 302, 303, 307, 308) and location:
+            return status, location, current, f"HTTP {status}"
+        return status, body, current, f"HTTP {status}"
+    return 0, "", current, "重定向次数过多"
+
+
+def is_challenge(body):
+    s = (body or "")[:30000]
+    return bool(re.search(
+        r"<title>\s*(?:Just a moment|请稍候|Attention Required|Checking|Verifying|正在验证|安全验证|Access denied)"
+        r"|cdn-cgi/challenge-platform|cf-browser-verification|__cf_chl_opt|window\._cf_chl_opt"
+        r"|Cf-Mitigated|cf-please-wait|/letscha/challenge", s, re.I))
+
+
+def classify(url, site_cfg):
+    """探测一个候选地址或候选域名的根路径，返回 (status, detail)。"""
+    expected_path = site_cfg.get("probe_path") or "/"
+    if not url.endswith(expected_path):
+        url = url.rstrip("/") + expected_path
+    status, body, final, note = http_get(url)
+    if status == 0:
+        return "down", note
+    if status in (401, 403, 429):
+        return "blocked", note
+    if status >= 500:
+        return "blocked", note
+    if status in (404, 410):
+        return "down", note
+    if status != 200:
+        return "blocked", note
+    allowed = [str(h).lower() for h in site_cfg.get("allowed_hosts", [])]
+    final_host = host_of(final)
+    if allowed and final_host not in allowed:
+        return "hijacked", f"跳转到非白名单域名 {final_host}"
+    if is_challenge(body):
+        return "blocked", "Cloudflare 验证页"
+    patterns = site_cfg.get("expect", [])
+    if patterns and not any(re.search(str(p), body, re.I) for p in patterns):
+        return "hijacked", "页面内容不符合站点特征"
+    return "ok", "HTTP 200"
+
+
+def probe_host_is_usable(host, site_cfg):
+    """发现到的新域名是否值得纳入白名单：能解析并响应即可（被 CF 拦也算有效，站点本身存在）。"""
+    status, detail = classify("https://" + host + "/", site_cfg)
+    return status in ("ok", "blocked"), status, detail
+
+
+# ---------------- 域名发现 ----------------
+
+
+def discover_seedhub(cfg, use_chrome=False):
+    """官方发布页 sidhub.cc/worker-json-hosts 返回 JSON 数组（内容入口 + 发布页别名）。"""
+    note = ""
+    hosts = []
+    urls = ["https://sidhub.cc/worker-json-hosts/", "https://hubdog.cc/worker-json-hosts/"]
+    for url in urls:
+        status, body, final, n = http_get(url, timeout=15)
+        if status == 200:
+            try:
+                data = json.loads(body)
+                if isinstance(data, list):
+                    hosts = [normalize_host(x) for x in data if normalize_host(x)]
+                    note = f"{url} 返回 {len(hosts)} 个域名"
+                    break
+            except Exception:
+                pass
+        note = n
+    if not hosts and use_chrome:
+        text = chrome_fetch_json("https://sidhub.cc/worker-json-hosts/")
+        if text:
+            try:
+                data = json.loads(text)
+                if isinstance(data, list):
+                    hosts = [normalize_host(x) for x in data if normalize_host(x)]
+                    note = f"Chrome 读取发布页返回 {len(hosts)} 个域名"
+            except Exception:
+                pass
+    return hosts, note
+
+
+def discover_wuqian(cfg, use_chrome=False):
+    """wqfabu.cc 的 data-href 是 base64 编码的官方镜像地址。"""
+    url = "https://wqfabu.cc/"
+    status, body, final, note = http_get(url, timeout=15)
+    hosts = []
+    if status == 200:
+        for raw in re.findall(r'data-href=["\']([A-Za-z0-9+/=]+)["\']', body):
+            for pad in range(4):
+                try:
+                    text = base64.b64decode(raw + "=" * pad).decode("utf-8", errors="ignore")
+                except Exception:
+                    continue
+                m = re.search(r"https?://([^/\s\"']+)", text)
+                if m:
+                    h = normalize_host(m.group(1))
+                    if h and h not in hosts:
+                        hosts.append(h)
+                    break
+        note = f"wqfabu.cc 列出 {len(hosts)} 个镜像"
+    if not hosts:
+        for m in re.finditer(r"https?://([a-z0-9.-]*wuqian[a-z0-9.-]*\.[a-z]{2,})", body or "", re.I):
+            h = normalize_host(m.group(1))
+            if h and h not in hosts:
+                hosts.append(h)
+        if hosts:
+            note = f"wqfabu.cc 页面文本找到 {len(hosts)} 个相关域名"
+    return hosts, note
+
+
+def discover_wuji(cfg, use_chrome=False):
+    """cili.st 是官方地址发布平台，每个官方域名是 <a class="panel-block" href="https://...">。"""
+    url = "https://cili.st/"
+    status, body, final, note = http_get(url, timeout=15)
+    hosts = []
+    if status == 200:
+        for m in re.finditer(r'<a[^>]*class=["\'][^"\']*panel-block[^"\']*["\'][^>]*href=["\']https?://([^/"\']+)', body, re.I):
+            h = normalize_host(m.group(1))
+            if h and h not in hosts and h not in ("cili.st", "www.cili.st", "viayoo.com"):
+                hosts.append(h)
+        note = f"cili.st 列出 {len(hosts)} 个官方域名"
+    return hosts, note
+
+
+DISCOVERERS = {
+    "seedhub_hosts": discover_seedhub,
+    "wuqian_publish": discover_wuqian,
+    "wuji_publish": discover_wuji,
+}
+
+
+def chrome_fetch_json(url, timeout=45):
+    """本机有 Chrome 且装了 websocket-client 时，用真实浏览器过 Cloudflare 取页面文本。"""
+    if os.name != "nt" and not shutil.which("google-chrome") and not shutil.which("chromium"):
+        return None
+    try:
+        import websocket  # type: ignore
+    except Exception:
+        return None
+    chrome = None
+    if os.name == "nt":
+        for cand in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"):
+            if os.path.exists(cand):
+                chrome = cand
+                break
+    else:
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    if not chrome:
+        return None
+    profile = Path(os.environ.get("TEMP", "/tmp")) / ("muvyo-chrome-" + str(os.getpid()))
+    port = 9350 + (os.getpid() % 200)
+    proc = None
+    try:
+        args = [chrome, f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
+                "--no-first-run", "--no-default-browser-check",
+                "--disable-blink-features=AutomationControlled",
+                "--window-size=1280,800", "--lang=zh-CN", "about:blank"]
+        if os.name == "nt":
+            args.insert(1, "--start-minimized")
+        proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def get_tab():
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=3) as r:
+                for t in json.load(r):
+                    if t.get("type") == "page":
+                        return t["webSocketDebuggerUrl"]
+            return None
+
+        ws_url = None
+        for _ in range(30):
+            try:
+                ws_url = get_tab()
+            except Exception:
+                ws_url = None
+            if ws_url:
+                break
+            time.sleep(0.5)
+        if not ws_url:
+            return None
+        ws = websocket.create_connection(ws_url, timeout=10)
+        mid = 0
+
+        def send(method, params=None):
+            nonlocal mid
+            mid += 1
+            ws.send(json.dumps({"id": mid, "method": method, "params": params or {}}))
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                msg = json.loads(ws.recv())
+                if msg.get("id") == mid:
+                    return msg.get("result", {})
+            return {}
+
+        send("Page.enable")
+        send("Page.navigate", {"url": url})
+        start = time.time()
+        text = ""
+        while time.time() - start < timeout:
+            time.sleep(1.5)
+            res = send("Runtime.evaluate", {"expression": "document.body ? document.body.innerText : ''", "returnByValue": True})
+            text = res.get("result", {}).get("value") or ""
+            if text.strip().startswith("[") or text.strip().startswith("{"):
+                return text.strip()
+        return None
+    except Exception:
+        return None
+    finally:
+        if proc:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                pass
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+# ---------------- 源码 / manifest 同步 ----------------
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def bump_patch(version):
+    parts = str(version or "1.0.0").split(".")
+    try:
+        nums = [int(x) for x in parts]
+    except ValueError:
+        return str(version) + ".1"
+    while len(nums) < 3:
+        nums.append(0)
+    nums[-1] += 1
+    return ".".join(str(x) for x in nums)
+
+
+def js_literals(body):
+    return re.findall(r"'([^']*)'|\"([^\"]*)\"", body)
+
+
+def js_add_items(src, var_name, items):
+    """在 var <var_name> = [ ... ]; 数组里追加缺失的字符串项，返回 (新源码, 实际新增项)。"""
+    pat = re.compile(r"(var\s+" + re.escape(var_name) + r"\s*=\s*\[)([\s\S]*?)(\];)")
+    m = pat.search(src)
+    if not m:
+        return src, []
+    body = m.group(2)
+    existing = [a or b for a, b in js_literals(body)]
+    missing = [x for x in items if x not in existing]
+    if not missing:
+        return src, []
+    merged = existing + missing
+    lines = ["var " + var_name + " = ["]
+    row = []
+    for item in merged:
+        row.append("'" + item.replace("\\", "\\\\").replace("'", "\\'") + "'")
+        if len(row) == 3:
+            lines.append("  " + ", ".join(row) + ",")
+            row = []
+    if row:
+        lines.append("  " + ", ".join(row))
+    lines[-1] = lines[-1].rstrip(",")
+    lines.append("];")
+    new_src = src[:m.start()] + "\n".join(lines) + src[m.end():]
+    return new_src, missing
+
+
+def add_hosts_to_plugin(plugin_id, new_hosts, ref_date):
+    """把新域名写入 src/<插件>/manifest.json 与 main.js，递增版本号。返回 (changed, detail)。"""
+    rule = PLUGIN_RULES.get(plugin_id, {})
+    src_dir = SRC_DIR / plugin_id
+    manifest_path = src_dir / "manifest.json"
+    if not manifest_path.exists():
+        return False, "缺少源码，跳过"
+    manifest = read_json(manifest_path)
+    perms = manifest.setdefault("permissions", {})
+    domains = perms.setdefault("domains", [])
+    added_domains = [h for h in new_hosts if h not in domains]
+    if not added_domains:
+        return False, "manifest 已包含"
+
+    for h in added_domains:
+        domains.append(h)
+    link_hosts = ((manifest.get("capabilities") or {}).get("search") or {}).get("link_hosts")
+    changed_src = []
+    if isinstance(link_hosts, list):
+        for h in added_domains:
+            if h not in link_hosts:
+                link_hosts.append(h)
+                changed_src.append(f"link_hosts += {h}")
+
+    main_path = src_dir / "main.js"
+    if main_path.exists():
+        js = main_path.read_text(encoding="utf-8")
+        for var_name in rule.get("js_hosts", []):
+            js, added = js_add_items(js, var_name, added_domains)
+            if added:
+                changed_src.append(f"{var_name} += {','.join(added)}")
+        base_items = ["https://" + h for h in added_domains]
+        for var_name in rule.get("js_bases", []):
+            js, added = js_add_items(js, var_name, base_items)
+            if added:
+                changed_src.append(f"{var_name} += {','.join(added)}")
+        main_path.write_text(js, encoding="utf-8", newline="\n")
+
+    manifest["version"] = bump_patch(manifest.get("version"))
+    note = f"自动巡检（{ref_date}）：新增可用域名 {', '.join(added_domains)}"
+    old_notes = str(manifest.get("release_notes") or "").strip()
+    manifest["release_notes"] = (note + "。" + old_notes)[:5000]
+    write_json(manifest_path, manifest)
+    return True, "; ".join(changed_src) or "manifest only"
+
+
+# ---------------- 签名发布 ----------------
+
+
+def run(cmd, check=True):
+    print("$ " + " ".join(str(c) for c in cmd))
+    proc = subprocess.run(cmd, cwd=str(ROOT), text=True, capture_output=True)
+    if proc.stdout:
+        print(proc.stdout.rstrip())
+    if proc.stderr:
+        print(proc.stderr.rstrip(), file=sys.stderr)
+    if check and proc.returncode != 0:
+        raise SystemExit(f"命令失败（退出码 {proc.returncode}）：{cmd[0]}")
+    return proc.returncode
+
+
+def lf_normalize_index():
+    path = ROOT / "index.json"
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    path.write_bytes(data)
+
+
+def sign_plugins(plugin_ids):
+    """依次签名插件并重签索引。返回是否有改动。"""
+    sign_script = ROOT / "mv_addon.py"
+    credential = ROOT / "muvyo-signing.json"
+    key = ROOT / "repo-signing.pem"
+    index_tool = ROOT / ".claude" / "skills" / "muvyo-addon-publish" / "scripts" / "sign_index.py"
+    missing = [str(p.relative_to(ROOT)) for p in (sign_script, credential, key, index_tool) if not p.exists()]
+    if missing:
+        print("未找到签名所需文件，跳过发布：" + "、".join(missing))
+        return False
+    for plugin_id in plugin_ids:
+        run([sys.executable, str(sign_script), "sign", str(SRC_DIR / plugin_id), "-o", ".", "-c", str(credential)])
+    lf_normalize_index()
+    run([sys.executable, str(index_tool), "sign", "--key", str(key), "--index", "index.json"])
+    run([sys.executable, str(index_tool), "verify", "--index", "index.json"])
+    for plugin_id in plugin_ids:
+        run([sys.executable, str(sign_script), "verify", str(PLUGINS_DIR / plugin_id)])
+    return True
+
+
+def sync_src_archive():
+    """本地存在源码归档密钥时，把当前 src/ 重新加密写回 private/src.tar.gz.enc。"""
+    archive = ROOT / "private" / "src.tar.gz.enc"
+    key_file = Path.home() / ".muvyo" / "src.key"
+    key = os.environ.get("MUVYO_SRC_KEY", "").strip()
+    if not key and key_file.exists():
+        key = key_file.read_text(encoding="utf-8").strip()
+    tool = ROOT / "scripts" / "src_archive.py"
+    if not key or not tool.exists() or not SRC_DIR.exists():
+        return
+    try:
+        import cryptography  # noqa: F401
+    except Exception:
+        print("未安装 cryptography，跳过源码归档更新")
+        return
+    archive.parent.mkdir(exist_ok=True)
+    proc = subprocess.run([sys.executable, str(tool), "encrypt", "--src", str(SRC_DIR),
+                           "--out", str(archive), "--key", key],
+                          cwd=str(ROOT), text=True, capture_output=True)
+    if proc.returncode == 0:
+        print(f"源码归档已更新：{archive.relative_to(ROOT)}")
+    else:
+        print("源码归档更新失败：" + (proc.stderr or proc.stdout).strip())
+
+
+# ---------------- 主流程 ----------------
+
+
+def main():
+    ap = argparse.ArgumentParser(description="每日站点域名巡检与插件自动完善")
+    ap.add_argument("--publish", action="store_true", help="有签名凭据时自动签名并更新 index.json/plugins/（默认只改源码与 sites.json）")
+    ap.add_argument("--dry-run", action="store_true", help="只报告，不写任何文件")
+    ap.add_argument("--chrome", action="store_true", help="发现源被 Cloudflare 拦住时尝试用本机真实 Chrome 读取")
+    ap.add_argument("--only", default="", help="只处理指定插件 ID（逗号分隔，调试用）")
+    args = ap.parse_args()
+
+    cfg = read_json(SITES_FILE)
+    sites = cfg.get("sites", {})
+    only = [x.strip() for x in args.only.split(",") if x.strip()]
+    report = ["## 每日域名巡检与插件自愈", "", f"运行时间：{now_iso()}", ""]
+
+    # 1) 发现 + 收集所有要探测的地址
+    discovered = {}
+    probe_targets = []
+    for site_id, site in sites.items():
+        if only and site_id not in only:
+            continue
+        discover_kind = (site.get("discover") or {}).get("kind") or "none"
+        hosts, note = [], ""
+        if discover_kind in DISCOVERERS:
+            try:
+                hosts, note = DISCOVERERS[discover_kind](site, args.chrome)
+            except Exception as exc:
+                note = f"发现失败：{exc}"
+        discovered[site_id] = (hosts, note)
+        urls = list(site.get("candidates") or [])
+        for h in hosts:
+            u = "https://" + h
+            if u not in urls:
+                urls.append(u)
+        for u in urls:
+            probe_targets.append((site_id, u))
+
+    probe_results = {}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {pool.submit(classify, url, sites[site_id]): (site_id, url)
+                   for site_id, url in probe_targets}
+        for fut, key in futures.items():
+            try:
+                probe_results[key] = fut.result()
+            except Exception as exc:
+                probe_results[key] = ("down", f"{type(exc).__name__}: {exc}")
+
+    report.append("| 插件 | 当前域名 | 状态 | 官方发现 | 处理 |")
+    report.append("|---|---|---|---|---|")
+
+    plugin_updates = []
+    sites_changed = False
+    for site_id, site in sites.items():
+        if only and site_id not in only:
+            continue
+        rule = PLUGIN_RULES.get(site_id, {})
+        family = re.compile(rule.get("family") or r"$^", re.I)
+        excluded = {h.lower() for h in (rule.get("exclude") or [])}
+        hosts, discover_note = discovered.get(site_id, ([], ""))
+
+        # 官方发现里属于本站点家族的域名
+        fresh_hosts = []
+        for h in hosts:
+            if h in excluded or not family.match(h):
+                continue
+            st, _detail = probe_results.get((site_id, "https://" + h), ("down", "未探测"))
+            if st in ("ok", "blocked"):
+                fresh_hosts.append(h)
+
+        # 现有候选中，属于家族且可访问的域名也算可用
+        candidates = list(site.get("candidates") or [])
+        eligible = []
+        for h in fresh_hosts:
+            if h not in eligible:
+                eligible.append(h)
+        for u in candidates:
+            h = host_of(u)
+            if h and h not in excluded and family.match(h) and h not in eligible:
+                if probe_results.get((site_id, u), ("down", ""))[0] in ("ok", "blocked"):
+                    eligible.append(h)
+
+        changed_site = False
+        added_candidates = []
+        for h in fresh_hosts:
+            u = "https://" + h
+            if u not in candidates:
+                candidates.append(u)
+                added_candidates.append(u)
+        if added_candidates:
+            site["candidates"] = candidates
+            allowed = site.setdefault("allowed_hosts", [])
+            for u in added_candidates:
+                h = host_of(u)
+                if h and h not in allowed:
+                    allowed.append(h)
+                wh = "www." + h if not h.startswith("www.") else ""
+                if wh and wh not in allowed and wh not in excluded:
+                    allowed.append(wh)
+            changed_site = True
+
+        current = site.get("current", "")
+        cur_status, cur_detail = probe_results.get((site_id, current), ("down", "未探测"))
+        old_status = site.get("status")
+        note_parts = []
+
+        if cur_status == "down" and site.get("auto_switch"):
+            ok_candidates = [u for u in site.get("candidates", []) if u != current
+                             and probe_results.get((site_id, u), ("down", ""))[0] == "ok"]
+            if ok_candidates:
+                site.setdefault("history", []).append({
+                    "at": now_iso(), "from": current, "to": ok_candidates[0],
+                    "reason": f"down: {cur_detail}"})
+                site["history"] = site["history"][-10:]
+                site["current"] = ok_candidates[0]
+                cur_status = "switched"
+                changed_site = True
+                note_parts.append(f"已自动切换到 {ok_candidates[0]}")
+
+        if cur_status != old_status:
+            changed_site = True
+        site["status"] = cur_status
+
+        # 插件：把新出现的可用域名补进 manifest 与源码
+        manifest_path = SRC_DIR / site_id / "manifest.json"
+        add_hosts = []
+        if manifest_path.exists():
+            manifest = read_json(manifest_path)
+            have = set(manifest.get("permissions", {}).get("domains", []))
+            add_hosts = [h for h in eligible if h not in have]
+            if add_hosts and not args.dry_run:
+                changed, detail = add_hosts_to_plugin(site_id, add_hosts, today_str())
+                if changed:
+                    plugin_updates.append(site_id)
+                    new_manifest = read_json(manifest_path)
+                    site.setdefault("history", []).append({
+                        "at": now_iso(), "action": "add_domains", "domains": add_hosts,
+                        "version": new_manifest.get("version")})
+                    site["history"] = site["history"][-10:]
+                    changed_site = True
+                    note_parts.append(f"插件升到 {new_manifest.get('version')}：{detail}")
+            elif add_hosts:
+                plugin_updates.append(site_id)
+                note_parts.append("将新增域名 " + ", ".join(add_hosts))
+            else:
+                note_parts.append("域名名单已覆盖")
+        else:
+            note_parts.append("无本地源码，仅更新 sites.json")
+
+        if changed_site:
+            site["last_check"] = now_iso()
+            sites_changed = True
+        else:
+            note_parts.append("无变化")
+        if added_candidates:
+            note_parts.append("sites.json 新候选 " + ", ".join(added_candidates))
+        if discover_note:
+            note_parts.append(discover_note)
+
+        report.append(f"| {site.get('name', site_id)} | {current} | {cur_status} | "
+                      f"{', '.join(fresh_hosts) or '—'} | {'；'.join(note_parts).replace('|', '/')} |")
+
+    # 2) 写回 sites.json（有变化才写）
+    if not args.dry_run and sites_changed:
+        cfg["updated_at"] = now_iso()
+        write_json(SITES_FILE, cfg)
+
+    # 3) 签名发布
+    if plugin_updates:
+        if args.publish and not args.dry_run:
+            sign_plugins(plugin_updates)
+            report += ["", "已发布插件：" + "、".join(plugin_updates)]
+        else:
+            report += ["", "需要发布的插件：" + "、".join(plugin_updates) +
+                       "（未加 --publish 或 --dry-run，未签名发布）"]
+    else:
+        report += ["", "没有需要更新版本并发布的插件。"]
+
+    report += ["", "—" * 24, ""]
+    print("\n".join(report))
+
+    if args.publish and not args.dry_run:
+        sync_src_archive()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
