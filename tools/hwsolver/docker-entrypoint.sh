@@ -2,7 +2,7 @@
 # 容器入口：先起 Xvfb 虚拟显示，再以「有界面」模式启动 Chrome 驱动的求解器
 set -eu
 
-PORT="${PORT:-8192}"
+PORT="${PORT:-8191}"
 PROFILE_DIR="${PROFILE_DIR:-/data/chrome-profile}"
 # 如果没有外部指定 DISPLAY，用 :99
 if [ -z "${DISPLAY:-}" ]; then

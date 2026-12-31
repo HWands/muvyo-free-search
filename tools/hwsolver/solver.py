@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-本机 FlareSolverr 兼容求解器（用于 SeedHub 等被 Cloudflare 托管验证拦截的站点）
+hwsolver：FlareSolverr 兼容求解器（用于 SeedHub、吴签、ACGNX 等被 Cloudflare 托管验证拦截的站点）
 
 原理：用本机已安装的 Chrome（必须有界面，--headless 会被识别）真实打开页面，
 等 Cloudflare 验证通过后，把 HTML / Cookie / User-Agent 按 FlareSolverr 的
@@ -10,7 +10,7 @@ API 格式返回。Muvyo 里把「FlareSolverr 地址」指向本服务即可直
 
 用法：
     pip install websocket-client
-    python solver.py --port 8192
+    python solver.py --port 8191
 
 接口（与 FlareSolverr v3.x 兼容）：
     GET  /            -> 200  "FlareSolverr is ready!"
@@ -27,6 +27,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import socket
 import subprocess
 import sys
@@ -41,9 +42,14 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "3.4.6-local"
-DEFAULT_TIMEOUT = 50.0          # 秒，硬上限（Muvyo 自身约 55 秒切断）
+VERSION = "3.4.6-hwsolver"
+DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
+_CHALLENGE_RE = re.compile(
+    r"<title[^>]*>[^<]*(?:Just a moment|请稍候|請稍候|Attention Required|Checking your browser|安全验证|正在验证|Verify you are human)"
+    r"|challenge-platform|cf-please-wait|cf-challenge-running|cf-chl|challenges\.cloudflare\.com/turnstile",
+    re.I,
+)
 
 CHROME_CANDIDATES = [
     os.environ.get("CHROME_PATH") or "",
@@ -63,8 +69,8 @@ INFO_JS = r"""
   try {
     var t = document.title || '';
     var txt = document.body ? (document.body.innerText || '') : '';
-    var cf = /Just a moment|请稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human/i.test(t)
-      || !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, script[src*="challenge-platform"], iframe[src*="challenges.cloudflare.com"]');
+    var cf = /Just a moment|请稍候|請稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human|cf-chl/i.test(t)
+      || !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, #challenge-stage, #turnstile-wrapper, script[src*="challenge-platform"], iframe[src*="challenges.cloudflare.com"]');
     return JSON.stringify({t: t.slice(0,80), ready: document.readyState, url: location.href, len: txt.length, cf: !!cf});
   } catch (e) { return JSON.stringify({err: String(e)}); }
 })()
@@ -152,14 +158,25 @@ class ChromeSession:
             "--disable-renderer-backgrounding",
             "--window-size=1366,900",
             "--lang=zh-CN",
+            # ---- 控制内存占用：关掉用不到的扩展/同步/翻译/后台网络，限制渲染进程数与 V8 堆 ----
+            "--disable-extensions",
+            "--disable-component-update",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--disable-default-apps",
+            "--disable-translate",
+            "--mute-audio",
+            "--metrics-recording-only",
+            "--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion",
+            "--renderer-process-limit=2",
+            "--js-flags=--max-old-space-size=256",
+            "--disk-cache-size=67108864",
         ]
         if sys.platform.startswith("linux"):
             # 容器里没有 /dev/shm 限制与 user namespace 沙箱；Linux 下必须在 Xvfb 等虚拟显示里以「有界面」模式运行
-            args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+            args.extend(["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
             if not os.environ.get("DISPLAY"):
                 self.log("警告：Linux 下未设置 DISPLAY，Chrome 无法以有界面模式启动；请用 start-solver.sh 或在容器中运行")
-        else:
-            args.append("--start-minimized")
         args.append("about:blank")
         self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         ws_url = None
@@ -242,12 +259,12 @@ class ChromeSession:
 
     # ---------- main entry ----------
     def fetch(self, url, timeout_s):
-        """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua)。"""
+        """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua, passed)。
+        注意：不主动 reload——Cloudflare 托管验证中途刷新会重置进度，等它自己跳转即可。"""
         self.events = []
         self.last_doc = None
         t0 = time.time()
         self.send("Page.navigate", {"url": url}, timeout=15)
-        reloaded = False
         passed = False
         info = {}
         while time.time() - t0 < timeout_s:
@@ -260,15 +277,7 @@ class ChromeSession:
             if info.get("ready") == "complete" and not info.get("cf") and info.get("len", 0) > 20:
                 passed = True
                 break
-            # 打开 18 秒还没过：重新加载一次，重新抽一次挑战
-            if not reloaded and time.time() - t0 > 18:
-                reloaded = True
-                self.log("页面停在验证中（%r），重新加载一次" % str(info.get("t", ""))[:40])
-                try:
-                    self.send("Page.navigate", {"url": url}, timeout=15)
-                except Exception:
-                    pass
-            # 页面被 CF 自行刷新/跳转时补一点时间
+            # 页面被 CF 自行刷新/跳转时继续等
         # 收尾：等 document 完成
         if passed:
             for _ in range(12):
@@ -316,9 +325,7 @@ class ChromeSession:
             status = self.last_doc[0] or status
             if isinstance(self.last_doc[1], dict):
                 headers = {str(k).lower(): str(v) for k, v in self.last_doc[1].items()}
-        if not passed:
-            return status, final_url, headers, html, cookies, ua
-        return status, final_url, headers, html, cookies, ua
+        return status, final_url, headers, html, cookies, ua, passed
 
 
 def _host_of(u):
@@ -360,7 +367,7 @@ class Solver:
             start_ms = int(time.time() * 1000)
             try:
                 ch = self.ensure_chrome()
-                status, final_url, headers, html, cookies, ua = ch.fetch(url, timeout_s)
+                status, final_url, headers, html, cookies, ua, passed = ch.fetch(url, timeout_s)
             except Exception as e:
                 self.log("求解异常: %s: %s" % (type(e).__name__, e))
                 if self.chrome:
@@ -374,9 +381,9 @@ class Solver:
                     "version": VERSION,
                 }
             elapsed = time.time() - start_ms / 1000.0
-            low = (html or "").lower()
-            blocked = ("just a moment" in low[:2000] or "请稍候" in low[:1500] or "challenge-platform" in low[:4000]) and status in (403, 503)
-            ok = status == 200 and len(html or "") > 200 and not blocked
+            looks_challenge = bool(_CHALLENGE_RE.search((html or "")[:6000]))
+            # 关键：即使 HTTP 200，只要页面仍是验证页（如 ACGNX/吴签的托管验证），也必须算失败
+            ok = bool(passed) and status == 200 and len(html or "") > 200 and not looks_challenge
             if ok:
                 self.log("通过 %s -> %d, %d 字节, %.1fs, cookies=%d" % (url[:80], status, len(html), elapsed, len(cookies)))
                 return {
@@ -466,27 +473,30 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="本机 FlareSolverr 兼容求解器（真实 Chrome）")
+    ap = argparse.ArgumentParser(description="hwsolver：FlareSolverr 兼容求解器（真实 Chrome，有界面模式）")
     ap.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0（局域网可访问）")
-    ap.add_argument("--port", type=int, default=8192, help="监听端口，默认 8192（避开 NAS 上的 8191）")
+    ap.add_argument("--port", type=int, default=8191, help="监听端口，默认 8191（与原 FlareSolverr 默认端口一致，可直接顶替）")
     ap.add_argument("--chrome", dest="chrome_path", default="", help="Chrome 可执行文件路径，默认自动查找")
     ap.add_argument("--profile", default="", help="Chrome 配置目录，默认放在用户目录下的 .muvyo-solver")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
     if not args.profile:
         base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(pathlib.Path.home())
-        args.profile = os.path.join(base, "muvyo-seedhub-solver", "chrome-profile")
+        args.profile = os.path.join(base, "hwsolver", "chrome-profile")
     args.chrome_path = find_chrome(args.chrome_path)
     if not args.chrome_path:
         sys.stderr.write("找不到 Chrome 或 Edge，请用 --chrome 指定路径，或设置环境变量 CHROME_PATH\n")
         return 2
     global SOLVER
     SOLVER = Solver(args)
-    srv = ThreadingHTTPServer((args.host, args.port), Handler)
-    srv.daemon_threads = True
-    print("SeedHub 本地求解器已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
-    print("在 Muvyo 的 FlareSolverr 地址里填 http://<本机局域网IP>:%d 即可。" % args.port)
-    print("首次请求会打开一个最小化的 Chrome 窗口，请保持它运行；Ctrl+C 退出。")
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+        request_queue_size = 64  # 多个插件同时请求时排队，不丢连接
+
+    srv = Server((args.host, args.port), Handler)
+    print("hwsolver 已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
+    print("在 Muvyo 的 FlareSolverr 地址里填 http://<局域网IP>:%d 即可。" % args.port)
+    print("首次请求会打开一个 Chrome 窗口（或 Xvfb 虚拟显示），请保持运行；Ctrl+C 退出。")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

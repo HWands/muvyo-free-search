@@ -1,0 +1,19 @@
+# hwsolver：NAS（极空间 / 群晖 / 飞牛等支持 Docker Compose 的设备）上的统一 Cloudflare 求解器
+# 所有插件（SeedHub / 吴签 / ACGNX / 无极 / 电影港 / 蜜柑）的「FlareSolverr 地址」都填 http://<NAS 的局域网 IP>:8191
+# 注意：原来的 flaresolverr 容器也占用 8191，启用本服务前先停用/删除原 flaresolverr 容器
+services:
+  hwsolver:
+    image: ghcr.io/hwands/hwsolver:latest
+    container_name: hwsolver
+    restart: unless-stopped
+    shm_size: "256m"
+    # 限制容器内存，Chrome 内存失控时只会重启本容器，不影响 NAS 和 Muvyo
+    mem_limit: "1g"
+    memswap_limit: "1g"
+    ports:
+      - "8191:8191"
+    volumes:
+      # 保存 Chrome 的各站点 cf_clearance，重建容器后不用重新过验证
+      - ./hwsolver:/data
+    environment:
+      - TZ=Asia/Shanghai

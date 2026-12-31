@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.wuji",
   "name": "无极磁力",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "author": "HWands",
   "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经 FlareSolverr 求解。",
   "min_mv_version": "3.13.0",
@@ -84,5 +84,5 @@
       ]
     }
   },
-  "release_notes": "自动巡检（2026-12-31）：新增可用域名 xn--mag-zna.net。1.1.5：记住上次可用域名并持久化 Cloudflare 验证会话，后续搜索直接复用；移除每次调用的远程配置请求并缩短直连超时"
+  "release_notes": "1.1.7：配合统一的 hwsolver，FlareSolverr 单次求解超时放宽到 45 秒，首次过验证更稳。自动巡检（2026-12-31）：新增可用域名 xn--mag-zna.net。1.1.5：记住上次可用域名并持久化 Cloudflare 验证会话，后续搜索直接复用；移除每次调用的远程配置请求并缩短直连超时"
 }
