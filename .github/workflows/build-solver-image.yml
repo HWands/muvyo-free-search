@@ -1,0 +1,78 @@
+name: 构建 SeedHub 求解器镜像
+
+# 修改 tools/seedhub-solver/ 后自动构建并推送到 GHCR（ghcr.io/hwands/muvyo-seedhub-solver:latest）
+# 只用 GitHub 官方 actions/checkout + 运行器自带的 docker 命令，不引入第三方 Action。
+on:
+  push:
+    paths:
+      - 'tools/seedhub-solver/**'
+      - '.github/workflows/build-solver-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-solver-image
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: 构建镜像
+        run: |
+          OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          IMG="ghcr.io/$OWNER/muvyo-seedhub-solver"
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
+          docker build -t "$IMG:latest" -t "$IMG:sha-${GITHUB_SHA::7}" tools/seedhub-solver
+
+      - name: 冒烟测试（健康检查 + 实际求解一次）
+        run: |
+          set -u
+          docker run -d --name solver -p 8192:8192 --shm-size=1g "$IMG:latest"
+          READY=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8192/; then READY=1; break; fi
+            sleep 1
+          done
+          echo
+          if [ "$READY" != "1" ]; then
+            echo "健康检查失败"; docker logs solver || true; docker rm -f solver >/dev/null 2>&1 || true
+            exit 1
+          fi
+          set +e
+          RES=$(curl -sS --max-time 90 -X POST http://127.0.0.1:8192/v1 \
+            -H 'Content-Type: application/json' \
+            -d '{"cmd":"request.get","url":"https://sidhub.cc/","maxTimeout":40000}')
+          RC=$?
+          set -e
+          echo "$RES" | head -c 800; echo
+          docker logs --tail 30 solver || true
+          docker rm -f solver >/dev/null 2>&1 || true
+          if [ "$RC" != "0" ] || [ -z "$RES" ]; then
+            echo "求解器没有正常响应"; exit 1
+          fi
+          # 机房 IP 可能被 Cloudflare 额外拦截；这里只把「容器内部故障（Chrome/Xvfb 起不来）」算作失败
+          if printf '%s' "$RES" | grep -qE 'Chrome 启动后立即退出|找不到 Chrome|调试端口未就绪|CDP 命令超时'; then
+            echo "容器内 Chrome 启动失败"; exit 1
+          fi
+          if printf '%s' "$RES" | grep -q '"status": *"ok"'; then
+            echo "已在容器内成功通过 SeedHub 验证"
+          else
+            echo "::warning::构建成功，但当前 GitHub 运行器 IP 未通过 SeedHub 验证（不影响家庭 NAS 使用）"
+          fi
+
+      - name: 推送镜像到 GHCR
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMG:latest"
+          docker push "$IMG:sha-${GITHUB_SHA::7}"
+          echo "### 已推送 \`$IMG:latest\`（标签 \`sha-${GITHUB_SHA::7}\`）" >> "$GITHUB_STEP_SUMMARY"

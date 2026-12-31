@@ -154,7 +154,10 @@ class ChromeSession:
             "--lang=zh-CN",
         ]
         if sys.platform.startswith("linux"):
-            args.append("--no-sandbox")
+            # 容器里没有 /dev/shm 限制与 user namespace 沙箱；Linux 下必须在 Xvfb 等虚拟显示里以「有界面」模式运行
+            args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+            if not os.environ.get("DISPLAY"):
+                self.log("警告：Linux 下未设置 DISPLAY，Chrome 无法以有界面模式启动；请用 start-solver.sh 或在容器中运行")
         else:
             args.append("--start-minimized")
         args.append("about:blank")

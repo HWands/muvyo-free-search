@@ -1,0 +1,16 @@
+# 在 NAS（极空间 / 群晖 / 飞牛等支持 Docker Compose 的设备）上运行 SeedHub 求解器
+# 用法：把下面这段追加到现有 Muvyo 的 Compose 项目里，或在极空间「Docker → Compose → 新增项目」里粘贴
+# 然后把 SeedHub 插件设置里的 FlareSolverr 地址改成 http://<NAS 的局域网 IP>:8192
+services:
+  seedhub-solver:
+    image: ghcr.io/hwands/muvyo-seedhub-solver:latest
+    container_name: seedhub-solver
+    restart: unless-stopped
+    shm_size: "1g"
+    ports:
+      - "8192:8192"
+    volumes:
+      # 保存 Chrome 的 cf_clearance，重建容器后不用重新过验证
+      - ./seedhub-solver:/data
+    environment:
+      - TZ=Asia/Shanghai
