@@ -174,7 +174,7 @@ class ChromeSession:
         ]
         if sys.platform.startswith("linux"):
             # 容器里没有 /dev/shm 限制与 user namespace 沙箱；Linux 下必须在 Xvfb 等虚拟显示里以「有界面」模式运行
-            args.extend(["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+            args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
             if not os.environ.get("DISPLAY"):
                 self.log("警告：Linux 下未设置 DISPLAY，Chrome 无法以有界面模式启动；请用 start-solver.sh 或在容器中运行")
         args.append("about:blank")
@@ -260,12 +260,13 @@ class ChromeSession:
     # ---------- main entry ----------
     def fetch(self, url, timeout_s):
         """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua, passed)。
-        注意：不主动 reload——Cloudflare 托管验证中途刷新会重置进度，等它自己跳转即可。"""
+        20 秒仍停在验证页时重载一次（不反复刷新），之后等到超时。"""
         self.events = []
         self.last_doc = None
         t0 = time.time()
         self.send("Page.navigate", {"url": url}, timeout=15)
         passed = False
+        reloaded = False
         info = {}
         while time.time() - t0 < timeout_s:
             self.pump(MAX_BODY_POLL)
@@ -277,7 +278,15 @@ class ChromeSession:
             if info.get("ready") == "complete" and not info.get("cf") and info.get("len", 0) > 20:
                 passed = True
                 break
-            # 页面被 CF 自行刷新/跳转时继续等
+            # 20 秒还卡在验证页：重新加载一次重新抽取挑战（实测在机房 IP 上能显著提高通过率）；
+            # 只重载一次，之后一直等到超时，避免反复打断验证进度
+            if not reloaded and time.time() - t0 > 20:
+                reloaded = True
+                self.log("页面停在验证中（%r），重新加载一次" % str(info.get("t", ""))[:40])
+                try:
+                    self.send("Page.navigate", {"url": url}, timeout=15)
+                except Exception:
+                    pass
         # 收尾：等 document 完成
         if passed:
             for _ in range(12):

@@ -59,8 +59,8 @@ hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同�
 
 ## 内存控制
 
-- 容器在 Compose 里限制 `mem_limit: 1g`（`memswap_limit: 1g`，不给 swap），实测求解后常驻约 400~600MB；即使 Chrome 异常涨内存，也只影响本容器，NAS 和 Muvyo 不受影响。
-- Chrome 启动参数已裁剪：禁用扩展、同步、翻译、组件更新、后台网络、媒体路由等常驻功能，`--renderer-process-limit=2`、`--js-flags=--max-old-space-size=256`、`--disable-gpu`（Linux/Xvfb）、`--disable-dev-shm-usage`，共享内存 `shm_size` 只要 256MB。
+- 容器在 Compose 里限制 `mem_limit: 1g`（`memswap_limit: 1g`，不给 swap），实测求解后常驻约 210~350MB；即使 Chrome 异常涨内存，也只影响本容器，NAS 和 Muvyo 不受影响。
+- Chrome 启动参数已裁剪：禁用扩展、同步、翻译、组件更新、后台网络、媒体路由等常驻功能，`--renderer-process-limit=2`、`--js-flags=--max-old-space-size=256`、`--disable-dev-shm-usage`，共享内存 `shm_size` 只要 256MB。
 - Xvfb 虚拟屏 1366x900x24，只占几 MB。
 
 ## 自检（可选）
@@ -77,7 +77,7 @@ curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
 ## 常见问题
 
 - **拉取失败（镜像拉不下来）**：`ghcr.io` 在国内偶尔不稳。先确认 GitHub 上 `HWands/muvyo-free-search` 的 Packages 里 `hwsolver` 是 Public；仍慢就给 NAS 的 Docker 配镜像加速/代理后重试。
-- **一直停在「请稍候…」/ 超时**：看容器日志（`docker logs hwsolver`）。确认 NAS 能直接访问目标站点（不需要代理）；出口 IP 被 Cloudflare 临时加严时等几分钟再试。求解器不会主动刷新页面（刷新会重置验证进度），会等验证自己完成。
+- **一直停在「请稍候…」/ 超时**：看容器日志（`docker logs hwsolver`）。确认 NAS 能直接访问目标站点（不需要代理）；出口 IP 被 Cloudflare 临时加严时等几分钟再试。求解器只在 20 秒仍停在验证页时重载一次（不反复刷新），之后等到超时。
 - **端口冲突**：确认原 `flaresolverr` 已停止；如果非要并存，可把端口映射改成 `"8192:8191"`，对应插件地址也跟着改。
 - **容器内存**：已限制 1GB；NAS 上给 Docker 留 ≥1.2GB 可用内存即可。
 
