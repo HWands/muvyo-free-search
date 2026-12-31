@@ -3,6 +3,11 @@
 # 只支持 linux/amd64（群晖/极空间等 x86_64 NAS）；镜像由 GitHub Actions 构建并推到 GHCR
 FROM debian:bookworm-slim
 
+# GHCR 通过 source 标签把这个包关联到仓库，这样 Actions 里的 GITHUB_TOKEN 才有权限推送
+LABEL org.opencontainers.image.source="https://github.com/HWands/muvyo-free-search"
+LABEL org.opencontainers.image.description="SeedHub 求解器：Xvfb + 有界面 Chrome，FlareSolverr 兼容接口"
+LABEL org.opencontainers.image.licenses="MIT"
+
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     DISPLAY=:99 \
