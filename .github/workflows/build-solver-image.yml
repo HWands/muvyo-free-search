@@ -1,7 +1,9 @@
 name: 构建 hwsolver 镜像
 
 # 修改 tools/hwsolver/ 后自动构建并推送到 GHCR（ghcr.io/hwands/hwsolver:latest）
-# 只用 GitHub 官方 actions/checkout + 运行器自带的 docker 命令，不引入第三方 Action。
+# 多架构：amd64 在 ubuntu-latest 上原生构建，arm64 在 GitHub 官方 ARM 运行器 ubuntu-24.04-arm 上原生构建，
+# 最后用 buildx imagetools 合并成多架构 manifest（docker pull 时按设备架构自动选择）。
+# 只用 GitHub 官方 actions/checkout + 运行器自带的 docker / buildx 命令，不引入第三方 Action。
 on:
   push:
     paths:
@@ -19,27 +21,38 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
     steps:
       - name: 检出仓库
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - name: 构建镜像
+      - name: 构建镜像（${{ matrix.arch }}）
         run: |
           OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           IMG="ghcr.io/$OWNER/hwsolver"
           echo "IMG=$IMG" >> "$GITHUB_ENV"
-          docker build -t "$IMG:latest" -t "$IMG:sha-${GITHUB_SHA::7}" tools/hwsolver
+          echo "TAG=$IMG:sha-${GITHUB_SHA::7}-${{ matrix.arch }}" >> "$GITHUB_ENV"
+          uname -m
+          docker build --build-arg "TARGETARCH=${{ matrix.arch }}" -t "$TAG" tools/hwsolver
+          docker image inspect "$TAG" --format 'image arch={{.Architecture}} os={{.Os}}'
 
-      - name: 冒烟测试（1GB 内存限制 + 多站点实测 + 内存占用）
+      - name: 冒烟测试（${{ matrix.arch }}，1GB 内存限制 + 多站点实测 + 内存占用）
         run: |
           set -u
-          docker run -d --name solver -p 8191:8191 --shm-size=256m --memory=1g "$IMG:latest"
+          docker run -d --name solver -p 8191:8191 --shm-size=256m --memory=1g "$TAG"
           READY=0
-          for i in $(seq 1 30); do
+          for i in $(seq 1 40); do
             if curl -fsS http://127.0.0.1:8191/; then READY=1; break; fi
             sleep 1
           done
@@ -83,9 +96,26 @@ jobs:
           docker logs --tail 40 solver || true
           docker rm -f solver >/dev/null 2>&1 || true
 
-      - name: 推送镜像到 GHCR
+      - name: 推送 ${{ matrix.arch }} 镜像到 GHCR
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMG:latest"
-          docker push "$IMG:sha-${GITHUB_SHA::7}"
-          echo "### 已推送 \`$IMG:latest\`（标签 \`sha-${GITHUB_SHA::7}\`）" >> "$GITHUB_STEP_SUMMARY"
+          docker push "$TAG"
+          echo "### 已推送 \`${TAG#ghcr.io/}\`（${{ matrix.arch }}）" >> "$GITHUB_STEP_SUMMARY"
+
+  manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 合并为多架构 manifest（amd64 + arm64）
+        run: |
+          OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          IMG="ghcr.io/$OWNER/hwsolver"
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx imagetools create \
+            -t "$IMG:latest" \
+            -t "$IMG:sha-${GITHUB_SHA::7}" \
+            "$IMG:sha-${GITHUB_SHA::7}-amd64" \
+            "$IMG:sha-${GITHUB_SHA::7}-arm64"
+          docker buildx imagetools inspect "$IMG:latest"
+          echo "### 已推送多架构 \`$IMG:latest\`（amd64 + arm64，标签 \`sha-${GITHUB_SHA::7}\`）" >> "$GITHUB_STEP_SUMMARY"

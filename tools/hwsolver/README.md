@@ -2,16 +2,17 @@
 
 hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同时服务所有需要过 Cloudflare 的插件（SeedHub、吴签、ACGNX、无极、电影港、蜜柑等），直接顶替原版 FlareSolverr（同样用 `8191` 端口）。
 
-- 镜像：`ghcr.io/hwands/hwsolver:latest`（linux/amd64，约 1GB；由仓库 Actions 自动构建）
+- 镜像：`ghcr.io/hwands/hwsolver:latest`（多架构 manifest：**linux/amd64 + linux/arm64**，约 1GB；由仓库 Actions 分别在 x86 / ARM 运行器上原生构建并合并）
 - 端口：`8191`（与原版 FlareSolverr 一致）
 - 原理：容器里用 Xvfb 虚拟显示器启动**有界面模式的真实 Chrome**（不是 `--headless`，无头会被 Cloudflare 识别），通过验证后按 FlareSolverr v3 接口返回 HTML / Cookie / User-Agent
 - 首次访问某个站点约 8~15 秒（家庭宽带），之后靠 Chrome 配置目录里保存的 `cf_clearance` 约 1 秒；各站点各过一次验证，重启容器也不用重来
 
-## 在 NAS（极空间）上部署
+## 在 NAS（极空间 / 飞牛 fnOS / 群晖等）上部署
 
 > 原来的 `flaresolverr` 容器也占用 `8191`。先停用/删除原 `flaresolverr` 服务，再启动 `hwsolver`；Muvyo 里所有插件的「FlareSolverr 地址」统一填 `http://<NAS 的局域网 IP>:8191`（**不带 `/v1`**），地址和原来一样，不用改。
+> 镜像带多架构 manifest，`docker pull` / Compose 会自动按设备架构选 amd64 或 arm64，命令和 YAML 不用区分。
 
-1. 打开极空间「Docker」→「Compose」→ 编辑现有 Muvyo 项目的 YAML：删掉原 `flaresolverr` 服务，在 `services:` 下加入：
+1. 打开 NAS 的 Docker / Compose 界面（极空间「Docker」→「Compose」；飞牛「Docker」→「Compose」→ 新建项目），编辑现有 Muvyo 项目的 YAML 或新建项目：删掉原 `flaresolverr` 服务，在 `services:` 下加入：
 
    ```yaml
    services:
@@ -80,6 +81,8 @@ curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
 - **拉取失败（镜像拉不下来）**：`ghcr.io` 在国内偶尔不稳。先确认 GitHub 上 `HWands/muvyo-free-search` 的 Packages 里 `hwsolver` 是 Public；仍慢就给 NAS 的 Docker 配镜像加速/代理后重试。
 - **一直停在「请稍候…」/ 超时**：看容器日志（`docker logs hwsolver`）。确认 NAS 能直接访问目标站点（不需要代理）；出口 IP 被 Cloudflare 临时加严时等几分钟再试。求解器只在 20 秒仍停在验证页时重载一次（不反复刷新），之后等到超时。
 - **端口冲突**：确认原 `flaresolverr` 已停止；如果非要并存，可把端口映射改成 `"8192:8191"`，对应插件地址也跟着改。
+- **ARM 设备（arm64）**：镜像已包含 arm64（Chrome 用 Google 官方 arm64 版，Xvfb 虚拟显示）；ARMv7/32 位设备（如部分老款树莓派）不支持。
+- **飞牛 fnOS 拉取失败**：`ghcr.io` 国内偶发超时，可在飞牛 Docker 设置里配镜像加速或代理；或在能访问 ghcr.io 的电脑上 `docker pull` 后 `docker save | gzip` 导出，再到飞牛「Docker → 镜像 → 导入」上传。
 - **容器内存**：已限制 1GB；NAS 上给 Docker 留 ≥1.2GB 可用内存即可。
 
 ## 目录里的文件
