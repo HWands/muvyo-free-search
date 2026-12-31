@@ -677,10 +677,10 @@ def main():
         current = site.get("current", "")
         cur_status, cur_detail = probe_results.get((site_id, current), ("down", "未探测"))
         old_status = site.get("status")
-        # 之前正常、只是本次从机房网络探测时内容对不上：记为 blocked 而不是 hijacked，
-        # 避免 GitHub Actions 每天把健康站点误标成被占用
-        if IN_CI and cur_status == "hijacked" and old_status == "ok":
-            cur_status, cur_detail = "blocked", cur_detail + "（GitHub 机房出口受限）"
+        # 机房出口经常被站点反爬拦截：原本 ok 的站点在 Actions 里测成 blocked/hijacked 时，
+        # 不代表用户侧不可用，保留 ok 状态，只更新探测时间，避免每天把健康站点误标/误切换
+        if IN_CI and old_status == "ok" and cur_status in ("blocked", "hijacked"):
+            cur_status, cur_detail = "ok", cur_detail + "（GitHub 机房出口受限，保留原状态）"
         note_parts = []
 
         if cur_status == "down" and site.get("auto_switch"):
