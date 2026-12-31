@@ -45,6 +45,8 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 TIMEOUT = 12
 MAX_BODY = 300_000
+# GitHub Actions 等机房网络的出口容易被站点反爬拦截，判定要更保守
+IN_CI = os.environ.get("GITHUB_ACTIONS") == "true"
 
 # 每个站点的域名家族规则：只有匹配该正则的主机才允许自动加入白名单，避免被第三方页面
 # 里的推广链接带偏。js_hosts / js_bases 是源码里的域名数组变量名。
@@ -173,12 +175,30 @@ def http_get(url, timeout=TIMEOUT, follow=True, max_redirects=5):
     return 0, "", current, "重定向次数过多"
 
 
-def is_challenge(body):
+def has_strong_challenge(body):
+    """明确的浏览器验证页（Cloudflare / DDoS-Guard / Incapsula 等）。"""
     s = (body or "")[:30000]
     return bool(re.search(
-        r"<title>\s*(?:Just a moment|请稍候|Attention Required|Checking|Verifying|正在验证|安全验证|Access denied)"
-        r"|cdn-cgi/challenge-platform|cf-browser-verification|__cf_chl_opt|window\._cf_chl_opt"
-        r"|Cf-Mitigated|cf-please-wait|/letscha/challenge", s, re.I))
+        r"<title>\s*(?:Just a moment|请稍候|Attention Required|Checking your browser|Verifying you are human"
+        r"|正在验证|安全验证|访问验证|人机验证)"
+        r"|cdn-cgi/challenge-platform|cf-browser-verification|__cf_chl_opt|window\._cf_chl_opt|cf-please-wait"
+        r"|/letscha/challenge|challenges\.cloudflare\.com|cf-turnstile|/cdn-cgi/chl"
+        r"|ddos-guard\.net|DDoS-Guard|_Incapsula_Resource", s, re.I))
+
+
+def has_soft_block_marker(body):
+    """页面上出现验证/限流文案时才使用的弱标记（正常页面也可能带 captcha 脚本，所以只在特征不匹配时参考）。"""
+    s = (body or "")[:30000]
+    return bool(re.search(
+        r"enable javascript|please enable javascript|请开启\s*javascript|请启用\s*javascript|需要开启\s*javascript"
+        r"|recaptcha|hcaptcha|geetest|turnstile|captcha"
+        r"|your request was blocked|request was blocked|too many requests"
+        r"|请求过于频繁|访问过于频繁|非法请求|访问受限|请完成验证|完成安全验证|人机验证|检查浏览器"
+        r"|Access Denied|403 Forbidden", s, re.I))
+
+
+def is_challenge(body):
+    return has_strong_challenge(body)
 
 
 def classify(url, site_cfg):
@@ -205,6 +225,9 @@ def classify(url, site_cfg):
         return "blocked", "Cloudflare 验证页"
     patterns = site_cfg.get("expect", [])
     if patterns and not any(re.search(str(p), body, re.I) for p in patterns):
+        # 机房出口常遇到返回 200 的拦截页 / JS 验证页，先按拦截处理，避免误报成域名被占用
+        if has_soft_block_marker(body) or len((body or "").strip()) < 1500:
+            return "blocked", f"疑似人机验证或拦截页（{len(body or '')} 字节）"
         return "hijacked", "页面内容不符合站点特征"
     return "ok", "HTTP 200"
 
@@ -654,6 +677,10 @@ def main():
         current = site.get("current", "")
         cur_status, cur_detail = probe_results.get((site_id, current), ("down", "未探测"))
         old_status = site.get("status")
+        # 之前正常、只是本次从机房网络探测时内容对不上：记为 blocked 而不是 hijacked，
+        # 避免 GitHub Actions 每天把健康站点误标成被占用
+        if IN_CI and cur_status == "hijacked" and old_status == "ok":
+            cur_status, cur_detail = "blocked", cur_detail + "（GitHub 机房出口受限）"
         note_parts = []
 
         if cur_status == "down" and site.get("auto_switch"):
