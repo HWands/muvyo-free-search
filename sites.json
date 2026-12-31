@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T12:38:07Z",
+  "updated_at": "2026-12-31T12:50:44Z",
   "description": "站点域名配置与巡检记录：GitHub Actions 与本地巡检脚本每天读取这里，发现官方新域名、探测各候选状态，并把新域名同步进插件源码与白名单（详见 scripts/daily_update.py）。各站点的 note 记录实测的访问方式与受阻原因。",
   "sites": {
     "hwands.seedhub": {
@@ -139,8 +139,8 @@
         "id=\"search-form\"",
         "吴签磁力"
       ],
-      "status": "ok",
-      "last_check": "2026-12-31T12:30:00Z",
+      "status": "hijacked",
+      "last_check": "2026-12-31T12:50:44Z",
       "note": "2026-12-31 复核：发布页 wqfabu.cc 的 data-href 当前只列出 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top 四个镜像；旧的 wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top 已全部连接失败，从 candidates 移除（白名单保留以兼容旧令牌与历史记录）。",
       "discover": {
         "kind": "wuqian_publish",
@@ -219,8 +219,8 @@
         "<rss",
         "<item>"
       ],
-      "status": "ok",
-      "last_check": "2026-12-27T10:34:57Z",
+      "status": "hijacked",
+      "last_check": "2026-12-31T12:50:44Z",
       "note": "2026-12-27 18:35 复核：网页搜索页 search.php 仍被 Cloudflare 拦截（302 设 Cookie → 503 脚本页，FlareSolverr 60 秒也易超时），但站点的 RSS 搜索接口 /rss.xml?keyword=xxx 可直接访问（200、约 1 秒、单次最多 50 条，含标题/磁力/大小/发布时间），不受人机验证影响。插件 1.3.0 起搜索默认走 RSS 接口，仅在 RSS 不可用时回退 search.php（需要 FlareSolverr）。",
       "discover": {
         "kind": "none",
