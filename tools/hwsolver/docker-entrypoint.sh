@@ -16,12 +16,20 @@ mkdir -p "$PROFILE_DIR"
 DISP_NUM="${DISPLAY#:}"
 DISP_NUM="${DISP_NUM%%.*}"
 if [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ]; then
+  mkdir -p /tmp/.X11-unix 2>/dev/null || true
+  chmod 1777 /tmp/.X11-unix 2>/dev/null || true
   Xvfb "$DISPLAY" -screen 0 1366x900x24 -nolisten tcp -ac >/tmp/xvfb.log 2>&1 &
+  XVFB_PID=$!
   i=0
-  while [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ] && [ "$i" -lt 50 ]; do
+  while [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ] && [ "$i" -lt 150 ]; do
+    kill -0 "$XVFB_PID" 2>/dev/null || break
     sleep 0.1
     i=$((i + 1))
   done
+  if [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ]; then
+    echo "[hwsolver] Xvfb 启动失败，日志如下：" >&2
+    cat /tmp/xvfb.log >&2 || true
+  fi
 fi
 
 exec python3 -u /app/solver.py --host 0.0.0.0 --port "$PORT" --profile "$PROFILE_DIR" "$@"

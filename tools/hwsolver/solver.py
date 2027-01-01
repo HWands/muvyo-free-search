@@ -31,6 +31,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -145,6 +146,8 @@ class ChromeSession:
         self.mid = 0
         self.events = []
         self.last_doc = None  # (status, headers, url)
+        self.err_path = None
+        self._err_f = None
 
     # ---------- lifecycle ----------
     def alive(self):
@@ -162,11 +165,49 @@ class ChromeSession:
                 self.proc.terminate()
         except Exception:
             pass
+        try:
+            if self._err_f:
+                self._err_f.close()
+        except Exception:
+            pass
+        self._err_f = None
         self.proc = None
+
+    def _err_tail(self, limit=500):
+        """Chrome 自身 stderr 的最后几行，以及 DISPLAY 状态，用于定位启动失败原因。"""
+        parts = []
+        try:
+            if self.err_path and os.path.exists(self.err_path):
+                with open(self.err_path, "rb") as f:
+                    f.seek(0, os.SEEK_END)
+                    n = f.tell()
+                    f.seek(max(0, n - 4096))
+                    tail = f.read().decode("utf-8", "replace")
+                tail = re.sub(r"\s+", " ", tail).strip()
+                if tail:
+                    parts.append("Chrome 输出: " + tail[-limit:])
+        except Exception:
+            pass
+        if sys.platform.startswith("linux"):
+            disp = os.environ.get("DISPLAY") or ""
+            m = re.match(r"^:(\d+)", disp)
+            if not disp:
+                parts.append("DISPLAY 未设置（Xvfb 没起来）")
+            elif m and not os.path.exists("/tmp/.X11-unix/X" + m.group(1)):
+                parts.append("DISPLAY=%s 对应的 X 套接字不存在（Xvfb 未启动）" % disp)
+        return "；".join(parts)
 
     def start(self):
         self.close()
         pathlib.Path(self.profile_dir).mkdir(parents=True, exist_ok=True)
+        # 清掉上次异常退出留下的单例锁文件；残留的锁会让 Chrome 认为配置目录被占用而直接退出
+        for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+            try:
+                p = os.path.join(self.profile_dir, name)
+                if os.path.lexists(p):
+                    os.remove(p)
+            except Exception:
+                pass
         self.port = free_port()
         args = [
             self.chrome_path,
@@ -196,7 +237,10 @@ class ChromeSession:
             if not os.environ.get("DISPLAY"):
                 self.log("警告：Linux 下未设置 DISPLAY，Chrome 无法以有界面模式启动；请用 start-solver.sh 或在容器中运行")
         args.append("about:blank")
-        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Chrome 的 stderr 留到临时文件里，启动失败时把末尾几行带进日志
+        self.err_path = os.path.join(tempfile.gettempdir(), "hwsolver-chrome-stderr.log")
+        self._err_f = open(self.err_path, "wb")
+        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._err_f)
         ws_url = None
         for _ in range(60):
             time.sleep(0.25)
@@ -211,7 +255,9 @@ class ChromeSession:
                     break
             except Exception:
                 if self.proc.poll() is not None:
-                    raise RuntimeError("Chrome 启动后立即退出（exit=%s），请检查 Chrome 路径或先关闭同配置目录的旧窗口" % self.proc.returncode)
+                    hint = self._err_tail()
+                    raise RuntimeError("Chrome 启动后立即退出（exit=%s）%s" % (
+                        self.proc.returncode, ("：" + hint) if hint else ""))
         if not ws_url:
             raise RuntimeError("Chrome 调试端口未就绪")
         self.ws = websocket.create_connection(ws_url, timeout=10)
@@ -392,6 +438,7 @@ class Solver:
         self.args = args
         self.lock = threading.Lock()
         self.chrome = None
+        self._fallback_used = False
 
     def log(self, msg):
         if self.args.quiet:
@@ -405,8 +452,23 @@ class Solver:
         if self.chrome:
             self.chrome.close()
         self.chrome = ChromeSession(self.args.chrome_path, self.args.profile, self.log)
-        self.chrome.start()
-        self.log("Chrome 已启动（配置目录 %s）" % self.args.profile)
+        try:
+            self.chrome.start()
+        except Exception as e:
+            # 配置目录如果落在 NAS 共享卷/特殊文件系统上（不支持 Chrome 需要的文件锁等），
+            # 退到容器/系统临时目录再试一次，此时 Cookie 不持久化，但至少能正常求解
+            if self._fallback_used:
+                raise
+            self._fallback_used = True
+            fb = os.path.join(tempfile.gettempdir(), "hwsolver-profile")
+            self.log("配置目录启动失败（%s），改用临时配置目录 %s 重试" % (e, fb))
+            try:
+                self.chrome = ChromeSession(self.args.chrome_path, fb, self.log)
+                self.chrome.start()
+                self.args.profile = fb
+            except Exception as e2:
+                raise RuntimeError("%s；改用临时配置目录仍失败: %s" % (e, e2))
+        self.log("Chrome 已启动（配置目录 %s）" % self.chrome.profile_dir)
         return self.chrome
 
     def solve(self, url, timeout_s):
@@ -545,6 +607,8 @@ def main():
 
     srv = Server((args.host, args.port), Handler)
     print("hwsolver 已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
+    print("运行环境：%s/%s，DISPLAY=%s，配置目录=%s" % (
+        sys.platform, os.uname().machine if hasattr(os, "uname") else "?", os.environ.get("DISPLAY", ""), args.profile))
     print("在 Muvyo 各插件的求解器地址栏里填 http://<局域网IP>:%d 即可。" % args.port)
     print("首次请求会打开一个 Chrome 窗口（或 Xvfb 虚拟显示），请保持运行；Ctrl+C 退出。")
     try:
