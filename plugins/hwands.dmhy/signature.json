@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.dmhy",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "files": {
-   "README.md": "9f3b2e40fa39b556ed368c0c2ffe479ee08c7148d45c8f37bfefc30060627bbf",
-   "encrypted.json": "ebe38a80d526436ca60cfc830069a0b4c26546a8cc5831b0847709ee3b492ab6",
-   "manifest.json": "fe653ff9264a20af8e421fa96ce2734e2254a56763dca6a418445e54c4c7af27"
+   "README.md": "32ab5ee16c3bd05df1a601c6fc4125f49291bdc361573406d387af40cf552de8",
+   "encrypted.json": "3dd8f41113bc566d51a8dd386d197d5354e3525174b0fc5253d7cd3c576246bb",
+   "manifest.json": "50b595e35781e30232e3d917b0e8406544a1271c48fa08d96e17b59a10eb0c15"
   }
  },
- "signature": "kHsGSfktU8tK3UvurmUpotbJdvd+EayhuKBMxWaYwlW35EDvf5wOxRLUDVscHnuxSarBrzYce17rIOQGXi9XBw=="
+ "signature": "6ryiQHK/xYK1ou2LeAHdxNwZ7/sIWHX8JWFrR3CP8fOtePHlFi1r5h9V4ZQ37NySCwU8MK0158VAACTs2nHgDQ=="
 }

@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.acgnx",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "files": {
-   "README.md": "65c1139c98d56e4e4d1c3a287a23161f6c210f65731979b2871573dde4d4f754",
-   "encrypted.json": "31f5c61d95d7e333142c4e4904d0e25a197e91703cc5313fd208449eac4646f4",
-   "manifest.json": "b4ef017787efc8bc1c1a9e06ab04450a5eeab04a68c7dbef5e8a51355f9f89e6"
+   "README.md": "82309cde791f48e3a65ae00a53fcce538be70cb84e30c0206504f43e70ff1bab",
+   "encrypted.json": "76e13fa6a486a1600ecab69ae9626380747abac62d2cdcbe80c18131ccb09304",
+   "manifest.json": "264f4938dfc42aff2ceabb3123e64a35d31237def6a3e8dd72ec13bd1e3463fb"
   }
  },
- "signature": "CzXWHXG62sXY6EHHbC7ASNQePJ9THUCnV0xBmokEOlEpxDEmI3hTR92zWEvv6keC8tfEYk+h+SJh0qzA6tWEAA=="
+ "signature": "lgRYnrhhm5reBpBIljWKfMONBK8/xF+uH3Oa24hh3vy9+41foj4uo52+U2aCv+q61ivFQjU7Gf4L8MqTpj5wAg=="
 }

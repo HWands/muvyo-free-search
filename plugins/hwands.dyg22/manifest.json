@@ -2,7 +2,7 @@
   "api": 1,
   "id": "hwands.dyg22",
   "name": "电影港网",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "author": "HWands",
   "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
   "min_mv_version": "3.13.0",
@@ -13,7 +13,7 @@
       "dl01.dyg22.com"
     ],
     "flaresolverr": {
-      "help": "电影港网默认直连；若你的网络里被拦截，可填 FlareSolverr 地址并打开下方「经 FlareSolverr 访问」开关。"
+      "help": "电影港网默认直连；若你的网络里被拦截，可填求解器地址并打开下方「经求解器访问」开关。"
     }
   },
   "config": [
@@ -29,14 +29,14 @@
     },
     {
       "key": "use_fs_all",
-      "label": "经 FlareSolverr 访问",
+      "label": "经求解器访问",
       "type": "bool",
       "default": "false",
-      "help": "仅在直连被拦截时打开，会明显变慢。需先填 FlareSolverr 地址。"
+      "help": "仅在直连被拦截时打开，会明显变慢。需先填求解器地址。"
     }
   ],
   "settings": {
-    "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。\n\n安装后按需填写 FlareSolverr 地址并把「单次执行时限」调到 180 秒以上。",
+    "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。\n\n安装后按需填写求解器地址并把「单次执行时限」调到 180 秒以上。",
     "sections": [
       {
         "title": "搜索设置",
@@ -61,5 +61,5 @@
       ]
     }
   },
-  "release_notes": "1.1.4：配合统一的 hwsolver，FlareSolverr 单次求解超时放宽到 45 秒。1.1.3：持久化 Cloudflare 验证会话与上次可用域名，后续搜索直接复用；移除远程配置拉取并收短超时"
+  "release_notes": "1.1.5：设置项、开关名与说明文案统一改称「求解器」。 1.1.4：配合统一的 hwsolver，求解器单次求解超时放宽到 45 秒。1.1.3：持久化 Cloudflare 验证会话与上次可用域名，后续搜索直接复用；移除远程配置拉取并收短超时"
 }
