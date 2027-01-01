@@ -1,11 +1,6 @@
 # hwsolver —— 统一的网页验证求解服务（NAS Docker 版）
 
-hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同时服务所有需要过 Cloudflare 的插件（SeedHub、吴签、ACGNX、无极、电影港、蜜柑等）。
-
-## 来源说明
-
-- hwsolver 为 HWands **从零编写的独立实现**（Python 标准库 HTTP 服务 + `websocket-client` 直连 Chrome DevTools Protocol），**不是 FlareSolverr 的克隆、分支或衍生作品，不包含其源码**，也不依赖 Selenium / WebDriver。
-- 之所以在插件设置里还要填「FlareSolverr 地址」，是因为 Muvyo 插件的求解器调用接口（`mv.flaresolverr`）沿用了该名称和请求/响应字段；hwsolver 只是为了对接这些既有插件而实现同一套 HTTP 接口（`GET /` 健康检查、`POST /v1` 的 `request.get`），除此之外与本项目以外的任何求解器无关。
+一个容器同时服务所有需要过 Cloudflare 的插件（SeedHub、吴签、ACGNX、无极、电影港、蜜柑等）。
 
 - 镜像：`ghcr.io/hwands/hwsolver:latest`（多架构 manifest：**linux/amd64 + linux/arm64**，约 1GB；由仓库 Actions 分别在 x86 / ARM 运行器上原生构建并合并）
 - 端口：`8191`
@@ -45,7 +40,7 @@ hwsolver 是原 `muvyo-seedhub-solver` 的更名与升级版：一个容器同�
    hwsolver 已启动：http://0.0.0.0:8191  (Chrome: /usr/bin/google-chrome)
    ```
 
-4. 打开 Muvyo，逐个插件 → 连接设置 → 求解器地址栏（插件界面里叫「FlareSolverr 地址」，是 Muvyo 既有字段名）填：
+4. 打开 Muvyo，逐个插件 → 连接设置 → 求解器地址填：
 
    ```
    http://<NAS 的局域网 IP>:8191
@@ -95,7 +90,7 @@ curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
 
 | 文件 | 说明 |
 |---|---|
-| `solver.py` | 核心：HTTP 服务（`GET /` 健康检查、`POST /v1` 求解）+ 通过 CDP 驱动 Chrome，全部自研 |
+| `solver.py` | 核心：HTTP 服务（`GET /` 健康检查、`POST /v1` 求解）+ 通过 CDP 驱动 Chrome |
 | `Dockerfile` | Debian + Xvfb + 官方 Chrome stable + Python，容器启动即用 |
 | `docker-entrypoint.sh` | 启动 Xvfb 虚拟显示再启动求解器 |
 | `docker-compose.yml` | NAS 上可直接粘贴的 Compose 片段 |

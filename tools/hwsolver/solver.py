@@ -4,10 +4,6 @@
 hwsolver：用真实 Chrome 通过 Cloudflare 验证的网页求解服务
 （用于 SeedHub、吴签、ACGNX、无极、电影港、蜜柑等站点）
 
-来源：HWands 从零编写的独立实现（Python 标准库 HTTP 服务 + websocket-client 直连
-Chrome DevTools Protocol），不是任何第三方求解器的克隆或分支，也不包含其源码，
-也不依赖 Selenium / WebDriver。
-
 原理：用本机已安装的 Chrome（必须有界面，--headless 会被识别）真实打开页面，
 等 Cloudflare 验证通过后，返回 HTML / Cookie / User-Agent。
 Muvyo 里把各插件的求解器地址指向本服务即可使用，无需修改插件。
@@ -20,7 +16,6 @@ Muvyo 里把各插件的求解器地址指向本服务即可使用，无需修�
     GET  /            -> 200  "hwsolver is ready!"（健康检查）
     POST /v1          -> 请求 {"cmd":"request.get","url":"...","maxTimeout":45000}
                          响应 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
-                         （字段结构由 Muvyo 插件的求解器接口约定决定，以便直接对接）
 
 说明：
 - 首次启动会打开一个最小化的 Chrome 窗口（不要关闭它），之后所有请求复用它；
@@ -528,7 +523,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="hwsolver：真实 Chrome 网页求解服务（有界面模式，独立自研实现）")
+    ap = argparse.ArgumentParser(description="hwsolver：真实 Chrome 网页求解服务（有界面模式）")
     ap.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0（局域网可访问）")
     ap.add_argument("--port", type=int, default=8191, help="监听端口，默认 8191")
     ap.add_argument("--chrome", dest="chrome_path", default="", help="Chrome 可执行文件路径，默认自动查找")
