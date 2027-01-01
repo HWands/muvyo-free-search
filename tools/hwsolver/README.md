@@ -58,7 +58,8 @@
 - 单次求解上限 60 秒，覆盖各插件的 `max_timeout`（吴签/无极/电影港/蜜柑/SeedHub 45 秒，ACGNX 60 秒）。
 - 插件传入的 `cookies` 参数会被忽略：Chrome 自己的配置目录会保留各站点 Cookie，效果相同。
 - 不会把 HTTP 200 的 Cloudflare 验证页误判为成功：只要页面还是「请稍候…/Just a moment…」，一律按失败返回，交给插件换镜像或重试。
-- 检测到 Turnstile / 人机验证 iframe 时会自动点一下复选框（每 5 秒最多一次）；20 秒仍停在验证页时重载一次。
+- 检测到 Turnstile / 人机验证 iframe 时会自动点一下复选框（每 5 秒最多一次），之后一直等到超时，不强行刷新页面（刷新会打断 Cloudflare 正在进行的验证）。
+- 容器内的 Chrome 默认强制直连（`--no-proxy-server`），会忽略 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 等环境变量，避免容器被注入的代理导致 Chrome 启动失败或走海外机房 IP；确实需要走代理时用环境变量 `HW_PROXY=http://host:port` 显式指定。
 
 ## 内存控制
 
@@ -80,7 +81,7 @@ curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
 ## 常见问题
 
 - **拉取失败（镜像拉不下来）**：`ghcr.io` 在国内偶尔不稳。先确认 GitHub 上 `HWands/muvyo-free-search` 的 Packages 里 `hwsolver` 是 Public；仍慢就给 NAS 的 Docker 配镜像加速/代理后重试（也可用南京大学镜像 `ghcr.nju.edu.cn/hwands/hwsolver:latest`）。
-- **一直停在「请稍候…」/ 超时**：看容器日志（`docker logs hwsolver`）。确认 NAS 能直接访问目标站点（不需要代理）；出口 IP 被 Cloudflare 临时加严时等几分钟再试。求解器只在 20 秒仍停在验证页时重载一次（不反复刷新），之后等到超时。
+- **一直停在「请稍候…」/ 超时**：看容器日志（`docker logs hwsolver`）里的「直连出口」行：`loc` 应为国内（`CN`）。若显示 `HK` 等海外机房（多为容器继承了系统/路由器代理），Chrome 的出口会被 Cloudflare 判高风险而一直过不了，需要让容器直连或改用国内出口。若 `loc=CN` 仍不过，多为出口 IP 被 Cloudflare 临时加严，等几分钟再试。
 - **端口冲突**：确认占用 `8191` 的旧容器已停止；如果非要并存，可把端口映射改成 `"8192:8191"`，对应插件地址也跟着改。
 - **ARM 设备（arm64）**：镜像已包含 arm64（Chrome 用 Google 官方 arm64 版，Xvfb 虚拟显示）；ARMv7/32 位设备（如部分老款树莓派）不支持。
 - **飞牛 fnOS 拉取失败**：`ghcr.io` 国内偶发超时，可在飞牛 Docker 设置里配镜像加速或代理；或在能访问镜像源的电脑上 `docker pull` 后 `docker save | gzip` 导出，再到飞牛「Docker → 镜像 → 导入」上传。

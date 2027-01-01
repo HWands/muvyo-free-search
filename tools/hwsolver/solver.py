@@ -236,6 +236,13 @@ class ChromeSession:
             "--metrics-recording-only",
             "--disk-cache-size=67108864",
         ]
+        # 代理：默认强制直连，不读容器/系统里的 http_proxy 等变量（格式非法时 Chrome 会直接退出，
+        # 指向海外机房 IP 时代理出口也过不了 Cloudflare 验证）；需要走代理时设置 HW_PROXY 显式指定
+        hw_proxy = (os.environ.get("HW_PROXY") or "").strip()
+        if hw_proxy:
+            args.append("--proxy-server=" + hw_proxy)
+        else:
+            args.append("--no-proxy-server")
         if sys.platform.startswith("linux"):
             # 容器里没有 /dev/shm 限制与 user namespace 沙箱；Linux 下必须在 Xvfb 等虚拟显示里以「有界面」模式运行
             args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
@@ -250,7 +257,7 @@ class ChromeSession:
         for _ in range(60):
             time.sleep(0.25)
             try:
-                with urllib.request.urlopen("http://127.0.0.1:%d/json" % self.port, timeout=2) as r:
+                with _direct_opener().open("http://127.0.0.1:%d/json" % self.port, timeout=2) as r:
                     tabs = json.load(r)
                 for t in tabs:
                     if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
@@ -265,7 +272,7 @@ class ChromeSession:
                         self.proc.returncode, ("：" + hint) if hint else ""))
         if not ws_url:
             raise RuntimeError("Chrome 调试端口未就绪")
-        self.ws = websocket.create_connection(ws_url, timeout=10)
+        self.ws = _ws_connect_direct(ws_url, timeout=10)
         self.mid = 0
         self.send("Page.enable")
         self.send("Network.enable")
@@ -436,13 +443,40 @@ def _host_of(u):
         return ""
 
 
+def _proxy_env_summary():
+    """列出环境里的代理变量（隐藏凭据），用于排查容器被注入代理的情况。"""
+    items = []
+    for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+        v = (os.environ.get(k) or "").strip()
+        if v:
+            items.append("%s=%s" % (k, re.sub(r"//[^/@]+@", "//***@", v)))
+    return "；".join(items) if items else "无"
+
+
+def _ws_connect_direct(ws_url, timeout=10):
+    """连接本机 Chrome 的调试端口时不走代理环境变量。
+    websocket-client 即使传了 http_no_proxy，在没有显式代理主机时仍会读 http_proxy 环境变量，
+    被注入代理的容器里会连到代理而不是 127.0.0.1，因此这里临时摘掉代理变量再连接。"""
+    keys = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
+    saved = {k: os.environ.pop(k) for k in keys if k in os.environ}
+    try:
+        return websocket.create_connection(ws_url, timeout=timeout)
+    finally:
+        os.environ.update(saved)
+
+
+def _direct_opener():
+    """不读取代理环境变量，直接发起连接。"""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _egress_trace():
     """求解失败时记录出口与时间信息，方便判断是出口 IP 还是本机时钟问题。"""
     out = []
     try:
         req = urllib.request.Request("https://www.cloudflare.com/cdn-cgi/trace",
                                      headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with _direct_opener().open(req, timeout=5) as r:
             txt = r.read().decode("utf-8", "replace")
         kv = dict(line.split("=", 1) for line in txt.splitlines() if "=" in line)
         for k in ("ip", "loc", "colo", "warp", "tls"):
@@ -450,7 +484,7 @@ def _egress_trace():
                 out.append("%s=%s" % (k, kv[k]))
     except Exception as e:
         out.append("trace 获取失败: %s" % e)
-    return "出口 " + " ".join(out)
+    return "直连出口 " + " ".join(out)
 
 
 class Solver:
@@ -631,6 +665,10 @@ def main():
     print("hwsolver 已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
     print("运行环境：%s/%s，DISPLAY=%s，配置目录=%s" % (
         sys.platform, os.uname().machine if hasattr(os, "uname") else "?", os.environ.get("DISPLAY", ""), args.profile))
+    _hp = (os.environ.get("HW_PROXY") or "").strip()
+    print("代理：环境变量 %s；Chrome %s" % (
+        _proxy_env_summary(),
+        ("走 HW_PROXY=%s" % re.sub(r"//[^/@]+@", "//***@", _hp)) if _hp else "强制直连（忽略上述环境变量）"))
     print("在 Muvyo 各插件的求解器地址栏里填 http://<局域网IP>:%d 即可。" % args.port)
     print("首次请求会打开一个 Chrome 窗口（或 Xvfb 虚拟显示），请保持运行；Ctrl+C 退出。")
     try:
