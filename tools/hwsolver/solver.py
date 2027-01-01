@@ -45,9 +45,13 @@ except ImportError:
 VERSION = "3.4.6-hwsolver"
 DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
+# 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
+# 不匹配单独的 "challenge-platform"（正常页面里的 jsd/main.js 也含这个词，会误杀真实页面）
 _CHALLENGE_RE = re.compile(
-    r"<title[^>]*>[^<]*(?:Just a moment|请稍候|請稍候|Attention Required|Checking your browser|安全验证|正在验证|Verify you are human)"
-    r"|challenge-platform|cf-please-wait|cf-challenge-running|cf-chl|challenges\.cloudflare\.com/turnstile",
+    r"<title[^>]*>[^<]*(?:Just a moment|请稍候|請稍候|Attention Required|Checking (?:if )?(?:your|the) (?:browser|connection)|安全验证|正在验证|Verify you are human)"
+    r"|cdn-cgi/challenge-platform/[a-z]+/(?:orchestrate|jsapi|managed|captcha)"
+    r"|cf-browser-verification|__cf_chl_opt|cf-please-wait|cf-challenge-running"
+    r"|challenges\.cloudflare\.com/turnstile",
     re.I,
 )
 
@@ -68,9 +72,14 @@ INFO_JS = r"""
 (function(){
   try {
     var t = document.title || '';
-    var txt = document.body ? (document.body.innerText || '') : '';
-    var cf = /Just a moment|请稍候|請稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human|cf-chl/i.test(t)
-      || !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, #challenge-stage, #turnstile-wrapper, script[src*="challenge-platform"], iframe[src*="challenges.cloudflare.com"]');
+    var txt = (document.body ? (document.body.innerText || '') : '').replace(/\s+/g, ' ').trim();
+    var head = txt.slice(0, 400);
+    // 托管验证页判定：看标题 / 可见文字 / 验证专用容器。
+    // 不能再用 script[src*="challenge-platform"] 判断：通过验证后的正常页面也会被 Cloudflare 注入
+    // /cdn-cgi/challenge-platform/scripts/jsd/main.js（JS Detection），那样会把真实页面误判成验证页。
+    var cf = /Just a moment|请稍候|請稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human/i.test(t)
+      || (/Just a moment|请稍候|請稍候|Checking your browser|Verify you are human|正在验证|安全验证|Enable JavaScript and cookies/i.test(head) && txt.length < 400)
+      || (txt.length < 300 && !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, #challenge-stage, #turnstile-wrapper, iframe[src*="challenges.cloudflare.com"]'));
     return JSON.stringify({t: t.slice(0,80), ready: document.readyState, url: location.href, len: txt.length, cf: !!cf});
   } catch (e) { return JSON.stringify({err: String(e)}); }
 })()
@@ -419,7 +428,7 @@ class Solver:
                     "version": VERSION,
                 }
             elapsed = time.time() - start_ms / 1000.0
-            looks_challenge = bool(_CHALLENGE_RE.search((html or "")[:6000]))
+            looks_challenge = bool(_CHALLENGE_RE.search((html or "")[:20000]))
             # 关键：即使 HTTP 200，只要页面仍是验证页（如 ACGNX/吴签的托管验证），也必须算失败
             ok = bool(passed) and status == 200 and len(html or "") > 200 and not looks_challenge
             if ok:
@@ -439,7 +448,10 @@ class Solver:
                     "endTimestamp": int(time.time() * 1000),
                     "version": VERSION,
                 }
-            self.log("失败 %s -> %d, %d 字节, %.1fs（仍停留在验证页）" % (url[:80], status, len(html or ""), elapsed))
+            tm = re.search(r"<title[^>]*>(.*?)</title>", (html or "")[:20000], re.S | re.I)
+            ttl = re.sub(r"\s+", " ", tm.group(1)).strip()[:60] if tm else ""
+            self.log("失败 %s -> %d, %d 字节, %.1fs（仍停留在验证页：title=%r，判定来源=%s）" % (
+                url[:80], status, len(html or ""), elapsed, ttl, "页面仍为验证页" if not passed else "返回内容疑似验证页"))
             return {
                 "status": "error",
                 "message": "Error solving the challenge. Timeout after %.1f seconds." % timeout_s,
