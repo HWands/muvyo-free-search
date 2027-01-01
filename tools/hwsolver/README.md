@@ -85,6 +85,12 @@ curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
 - **端口冲突**：确认占用 `8191` 的旧容器已停止；如果非要并存，可把端口映射改成 `"8192:8191"`，对应插件地址也跟着改。
 - **ARM 设备（arm64）**：镜像已包含 arm64（Chrome 用 Google 官方 arm64 版，Xvfb 虚拟显示）；ARMv7/32 位设备（如部分老款树莓派）不支持。
 - **飞牛 fnOS 拉取失败**：`ghcr.io` 国内偶发超时，可在飞牛 Docker 设置里配镜像加速或代理；或在能访问镜像源的电脑上 `docker pull` 后 `docker save | gzip` 导出，再到飞牛「Docker → 镜像 → 导入」上传。
+- **Chrome 启动后立即退出（exit=1）**：先确认当前镜像已更新到最新（`docker compose pull && docker compose up -d --force-recreate`），并确认容器内 `DISPLAY=:99`、Xvfb 正常。若仍失败，查看 Chrome 完整错误输出定位真正的 `FATAL` / `Check failed` 行：
+  ```bash
+  docker exec hwsolver sh -c 'tail -n 80 /tmp/hwsolver-chrome-stderr.log'
+  docker exec hwsolver sh -c 'echo DISPLAY=$DISPLAY; ls -l /tmp/.X11-unix/; env | grep -iE "proxy|dbus"'
+  ```
+  日志里的 `Failed to connect to the bus: Could not parse server address` 属于 DBus 非致命噪声，不是退出主因；求解器已自动从 Chrome 子进程环境中清除代理与 DBus 变量。
 - **容器内存**：已限制 1GB；NAS 上给 Docker 留 ≥1.2GB 可用内存即可。
 
 ## 目录里的文件
