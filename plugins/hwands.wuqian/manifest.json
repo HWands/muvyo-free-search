@@ -2,16 +2,12 @@
   "api": 1,
   "id": "hwands.wuqian",
   "name": "吴签磁力",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "author": "HWands",
   "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经求解器通过一次后会保留一段时间，之后不再需要浏览器；未配置求解器时会明确提示。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
-      "wuqianso.org",
-      "www.wuqianso.org",
-      "wuqiandb.cc",
-      "www.wuqiandb.cc",
       "wuqiandv.cc",
       "www.wuqiandv.cc",
       "wuqiandx.cc",
@@ -20,14 +16,10 @@
       "www.wuqiando.cc",
       "wuqiankv.top",
       "www.wuqiankv.top",
-      "wuqianfz.top",
-      "www.wuqianfz.top",
-      "wuqianpx.top",
-      "www.wuqianpx.top",
-      "wuqianlu.top",
-      "www.wuqianlu.top",
-      "wuqianqc.top",
-      "www.wuqianqc.top",
+      "wuqianso.org",
+      "www.wuqianso.org",
+      "wuqiandb.cc",
+      "www.wuqiandb.cc",
       "wqfabu.cc",
       "www.wqfabu.cc",
       "tech.imwuchong.net",
@@ -77,16 +69,12 @@
         "www.wuqiando.cc",
         "wuqiankv.top",
         "www.wuqiankv.top",
-        "wuqianfz.top",
-        "www.wuqianfz.top",
-        "wuqianpx.top",
-        "www.wuqianpx.top",
-        "wuqianlu.top",
-        "www.wuqianlu.top",
-        "wuqianqc.top",
-        "www.wuqianqc.top"
+        "wuqianso.org",
+        "www.wuqianso.org",
+        "wuqiandb.cc",
+        "www.wuqiandb.cc"
       ]
     }
   },
-  "release_notes": "1.3.8：设置项与报错文案统一改称「求解器」。 1.3.7：新增官方镜像 wuqianso.org / wuqiandb.cc（旧 wuqiandv.cc 等已失效），默认域名切换到 wuqianso.org；配合统一的 hwsolver，求解器单次求解超时放宽到 45 秒，首次过验证更稳。1.3.7：配合统一的 hwsolver，求解器单次求解超时放宽到 45 秒，首次过验证更稳。1.3.6：记住上次可用镜像，复用缓存会话时跳过首页请求；移除每次调用的远程配置请求，降低搜索耗时"
+  "release_notes": "1.3.9：默认地址切回官方当前镜像 wuqiandv.cc，移除曾停放成个人博客的旧域名（wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top），升级本地缓存键以丢弃失效地址。 1.3.8：设置项与报错文案统一改称「求解器」。 1.3.7：新增官方镜像 wuqianso.org / wuqiandb.cc（旧 wuqiandv.cc 等已失效），默认域名切换到 wuqianso.org；配合统一的 hwsolver，求解器单次求解超时放宽到 45 秒，首次过验证更稳。1.3.7：配合统一的 hwsolver，求解器单次求解超时放宽到 45 秒，首次过验证更稳。1.3.6：记住上次可用镜像，复用缓存会话时跳过首页请求；移除每次调用的远程配置请求，降低搜索耗时"
 }

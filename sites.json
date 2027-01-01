@@ -102,15 +102,15 @@
     },
     "hwands.wuqian": {
       "name": "吴签磁力",
-      "current": "https://wuqianso.org",
+      "current": "https://wuqiandv.cc",
       "auto_switch": false,
       "candidates": [
-        "https://wuqianso.org",
-        "https://wuqiandb.cc",
         "https://wuqiandv.cc",
         "https://wuqiandx.cc",
         "https://wuqiando.cc",
-        "https://wuqiankv.top"
+        "https://wuqiankv.top",
+        "https://wuqianso.org",
+        "https://wuqiandb.cc"
       ],
       "probe_path": "/",
       "allowed_hosts": [
@@ -145,13 +145,13 @@
         "id=\"search-form\"",
         "吴签磁力"
       ],
-      "status": "hijacked",
-      "last_check": "2027-01-01T02:21:07Z",
-      "note": "2026-12-31 22:40 实测：官方引导页（rdata）给出新镜像 wuqianso.org、wuqiandb.cc，首页均为吴签磁力（含 search-form）；旧 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top 与发布页 wqfabu.cc 已变成无关个人博客（域名被回收/停放），从 current/candidates 移除（白名单保留）。插件 1.3.7 已加入新域名并默认使用 wuqianso.org。 2026-12-31 复核：发布页 wqfabu.cc 的 data-href 当前只列出 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top 四个镜像；旧的 wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top 已全部连接失败，从 candidates 移除（白名单保留以兼容旧令牌与历史记录）。 2026-12-31 20:50 GitHub Actions 机房网络被站点反爬拦截导致巡检误标 hijacked；本机实测首页/RSS 返回 200 且特征正常，已恢复 ok，并改进巡检分类逻辑避免再次把拦截页误判成域名被占用。",
+      "status": "ok",
+      "last_check": "2027-01-01T15:47:32Z",
+      "note": "2027-01-01 23:47 实测：官方发布页 wqfabu.cc 与「网址安全中心」引导页 rdata 当前均列出 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top（首页 200，含 search-form）；此前的新域名 wuqianso.org 现在会跳回引导页（rdata 解出上述 4 个镜像），保留作备用。插件 1.3.9 默认地址切回 wuqiandv.cc，移除曾停放成个人博客的旧域名（wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top），并升级本地缓存键丢弃失效地址。 2026-12-31 22:40 实测：官方引导页（rdata）给出新镜像 wuqianso.org、wuqiandb.cc，首页均为吴签磁力（含 search-form）；旧 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top 与发布页 wqfabu.cc 曾变成无关个人博客（域名被回收/停放），从 current/candidates 移除（白名单保留）。插件 1.3.7 已加入新域名并默认使用 wuqianso.org。 2026-12-31 复核：发布页 wqfabu.cc 的 data-href 当前只列出 wuqiandv.cc / wuqiandx.cc / wuqiando.cc / wuqiankv.top 四个镜像；旧的 wuqianfz.top / wuqianpx.top / wuqianlu.top / wuqianqc.top 已全部连接失败，从 candidates 移除（白名单保留以兼容旧令牌与历史记录）。 2026-12-31 20:50 GitHub Actions 机房网络被站点反爬拦截导致巡检误标 hijacked；本机实测首页/RSS 返回 200 且特征正常，已恢复 ok，并改进巡检分类逻辑避免再次把拦截页误判成域名被占用。",
       "discover": {
         "kind": "wuqian_publish",
         "url": "https://wqfabu.cc/",
-        "note": "官方地址发布页 wqfabu.cc 已于 2026-12-31 失效（变成无关站点）；当前新域名从吴签引导页（网址安全中心 meta rdata）获取，插件已内置 wuqianso.org / wuqiandb.cc。"
+        "note": "官方地址发布页 wqfabu.cc 的 data-href 列出当前官方镜像；引导页（网址安全中心 meta rdata）会随地域轮换，插件会自动解码 rdata 并切换。"
       }
     },
     "hwands.dmhy": {
