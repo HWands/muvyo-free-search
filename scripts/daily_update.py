@@ -13,8 +13,11 @@
 5. 输出 Markdown 报告；没有任何实际变化时不修改文件。
 
 设计原则：
-- 只加不删：旧域名可能仍被旧令牌引用，保留在白名单里，只有官方发布页明确移除且
-  探测失败的不再放进候选。
+- 默认只增：旧域名可能仍被旧令牌引用，不因单次探测失败就删除。
+- 连续确认才剔除：同一域名连续多天被判 hijacked（跳站外或页面特征不符，且官方发布页
+  未再列出），才从候选与插件白名单移除，并自动升版重签；阈值由 HIJACKED_DAYS 控制。
+- 官方镜像自愈：当前域名 down/hijacked，而官方发布页给出探测为 ok 的镜像时，
+  自动切换 current 与插件默认地址、升级本地缓存键并升版发布；机房出口被误判时不触发。
 - 403 / 429 / Cloudflare 验证页 / 5xx 视为 blocked（可能只是需要验证），不当作失效；
   只有连接失败、404/410、跳出白名单、页面特征不符才视为 down / hijacked。
 - 发现源被 Cloudflare 拦住时不会误判，脚本继续用 sites.json 里已有候选；本机带 Chrome
@@ -45,6 +48,8 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 TIMEOUT = 12
 MAX_BODY = 300_000
+# 同一域名连续被判 hijacked 达到这个天数才从候选与插件白名单剔除，避免单次波动误删
+HIJACKED_DAYS = max(2, int(os.environ.get("DAILY_UPDATE_HIJACKED_DAYS") or "3"))
 # GitHub Actions 等机房网络的出口容易被站点反爬拦截，判定要更保守
 IN_CI = os.environ.get("GITHUB_ACTIONS") == "true"
 
@@ -507,6 +512,130 @@ def add_hosts_to_plugin(plugin_id, new_hosts, ref_date):
     return True, "; ".join(changed_src) or "manifest only"
 
 
+def js_remove_items(src, var_name, items):
+    """从 var <var_name> = [ ... ]; 数组里移除指定字符串项，返回 (新源码, 实际移除项)。"""
+    if not items:
+        return src, []
+    pat = re.compile(r"(var\s+" + re.escape(var_name) + r"\s*=\s*\[)([\s\S]*?)(\];)")
+    m = pat.search(src)
+    if not m:
+        return src, []
+    body = m.group(2)
+    existing = [a or b for a, b in js_literals(body)]
+    drop = set(items)
+    kept = [x for x in existing if x not in drop]
+    removed = [x for x in existing if x in drop]
+    if not removed:
+        return src, []
+    if not kept:
+        return src[:m.start()] + "var " + var_name + " = [];" + src[m.end():], removed
+    lines = ["var " + var_name + " = ["]
+    row = []
+    for item in kept:
+        row.append("'" + item.replace("\\", "\\\\").replace("'", "\\'") + "'")
+        if len(row) == 3:
+            lines.append("  " + ", ".join(row) + ",")
+            row = []
+    if row:
+        lines.append("  " + ", ".join(row))
+    lines[-1] = lines[-1].rstrip(",")
+    lines.append("];")
+    return src[:m.start()] + "\n".join(lines) + src[m.end():], removed
+
+
+def bump_storage_key(js):
+    """升级 BASE_KEY 的 _vNNN 后缀，让客户端丢弃缓存里的失效域名。"""
+    m = re.search(r"(var\s+BASE_KEY\s*=\s*['\"])([^'\"]+)(['\"])", js)
+    if not m:
+        return js, ""
+    old = m.group(2)
+    tail = re.search(r"_v(\d+)$", old)
+    new = old[:tail.start()] + "_v" + str(int(tail.group(1)) + 1) if tail else old + "_v1"
+    return js[:m.start()] + m.group(1) + new + m.group(3) + js[m.end():], new
+
+
+def update_plugin(plugin_id, add_hosts=None, remove_hosts=None, new_default=None, ref_date=""):
+    """一次完成插件域名增删、默认地址切换、缓存键升级与补丁版本递增。"""
+    add_hosts = list(dict.fromkeys(add_hosts or []))
+    remove_hosts = list(dict.fromkeys(remove_hosts or []))
+    remove_hosts = [h for h in remove_hosts if h not in add_hosts]
+    rule = PLUGIN_RULES.get(plugin_id, {})
+    src_dir = SRC_DIR / plugin_id
+    manifest_path = src_dir / "manifest.json"
+    if not manifest_path.exists():
+        return False, "缺少源码，跳过"
+    manifest = read_json(manifest_path)
+    perms = manifest.setdefault("permissions", {})
+    domains = perms.setdefault("domains", [])
+    manifest_changed = False
+    for h in add_hosts:
+        if h not in domains:
+            domains.append(h)
+            manifest_changed = True
+    for h in remove_hosts:
+        if h in domains:
+            domains.remove(h)
+            manifest_changed = True
+    link_hosts = ((manifest.get("capabilities") or {}).get("search") or {}).get("link_hosts")
+    if isinstance(link_hosts, list):
+        for h in add_hosts:
+            if h not in link_hosts:
+                link_hosts.append(h)
+                manifest_changed = True
+        for h in remove_hosts:
+            if h in link_hosts:
+                link_hosts.remove(h)
+                manifest_changed = True
+
+    changes = []
+    main_path = src_dir / "main.js"
+    if main_path.exists():
+        js = main_path.read_text(encoding="utf-8")
+        for var_name in rule.get("js_hosts", []):
+            js, added = js_add_items(js, var_name, add_hosts)
+            if added:
+                changes.append(f"{var_name} += {','.join(added)}")
+            js, removed = js_remove_items(js, var_name, remove_hosts)
+            if removed:
+                changes.append(f"{var_name} -= {','.join(removed)}")
+        add_urls = ["https://" + h for h in add_hosts]
+        rm_urls = [p for h in remove_hosts for p in ("https://" + h, "http://" + h)]
+        for var_name in rule.get("js_bases", []):
+            js, added = js_add_items(js, var_name, add_urls)
+            if added:
+                changes.append(f"{var_name} += {','.join(added)}")
+            js, removed = js_remove_items(js, var_name, rm_urls)
+            if removed:
+                changes.append(f"{var_name} -= {','.join(removed)}")
+        if new_default:
+            pat = re.compile(r"(var\s+DEFAULT_BASE\s*=\s*['\"])([^'\"]+)(['\"])")
+            m = pat.search(js)
+            if m and m.group(2).rstrip("/") != new_default.rstrip("/"):
+                js = js[:m.start()] + m.group(1) + new_default + m.group(3) + js[m.end():]
+                changes.append(f"DEFAULT_BASE -> {new_default}")
+        if changes:
+            js, new_key = bump_storage_key(js)
+            if new_key:
+                changes.append(f"BASE_KEY -> {new_key}")
+        main_path.write_text(js, encoding="utf-8", newline="\n")
+    if not changes and not manifest_changed:
+        return False, "无变化"
+
+    notes = []
+    if add_hosts:
+        notes.append("新增可用域名 " + ", ".join(add_hosts))
+    if remove_hosts:
+        notes.append("移除疑似被占用/失效域名 " + ", ".join(remove_hosts))
+    if new_default:
+        notes.append("默认地址切至 " + new_default)
+    manifest["version"] = bump_patch(manifest.get("version"))
+    note = f"自动巡检（{ref_date}）：" + "；".join(notes)
+    old_notes = str(manifest.get("release_notes") or "").strip()
+    manifest["release_notes"] = (note + "。" + old_notes)[:5000]
+    write_json(manifest_path, manifest)
+    return True, "; ".join(changes) or "manifest only"
+
+
 # ---------------- 签名发布 ----------------
 
 
@@ -608,6 +737,17 @@ def main():
             u = "https://" + h
             if u not in urls:
                 urls.append(u)
+        # 白名单里仍保留但已不在候选的家族旧域名也纳入探测，连续异常才能被自动剔除
+        rule = PLUGIN_RULES.get(site_id, {})
+        family = re.compile(rule.get("family") or r"$^", re.I)
+        excluded = {h.lower() for h in (rule.get("exclude") or [])}
+        for h in site.get("allowed_hosts", []):
+            h = str(h).lower()
+            if h in excluded or not family.match(h):
+                continue
+            u = "https://" + h
+            if u not in urls:
+                urls.append(u)
         for u in urls:
             probe_targets.append((site_id, u))
 
@@ -675,6 +815,7 @@ def main():
             changed_site = True
 
         current = site.get("current", "")
+        current_host = host_of(current)
         cur_status, cur_detail = probe_results.get((site_id, current), ("down", "未探测"))
         old_status = site.get("status")
         # 机房出口经常被站点反爬拦截：原本 ok 的站点在 Actions 里测成 blocked/hijacked 时，
@@ -683,7 +824,58 @@ def main():
             cur_status, cur_detail = "ok", cur_detail + "（GitHub 机房出口受限，保留原状态）"
         note_parts = []
 
-        if cur_status == "down" and site.get("auto_switch"):
+        # 规则 1：连续 HIJACKED_DAYS 天判 hijacked 且官方发布页未再列出的家族域名，从候选中剔除
+        streak = site.setdefault("hijacked_streak", {})
+        old_streak = dict(streak)
+        monitored_hosts = set(host_of(u) for site_k, u in probe_targets if site_k == site_id)
+        for h in sorted(x for x in monitored_hosts if x):
+            if h in excluded or not family.match(h):
+                continue
+            st, detail = probe_results.get((site_id, "https://" + h), ("down", ""))
+            if st == "hijacked" and h not in fresh_hosts and h != current_host:
+                rec = dict(streak.get(h) or {})
+                rec["count"] = int(rec.get("count") or 0) + 1
+                rec["last"] = now_iso()
+                rec["reason"] = detail
+                streak[h] = rec
+            elif h in streak:
+                del streak[h]
+        if streak != old_streak:
+            changed_site = True  # 持久化连续计数，跨天累计
+        dead_hosts = [h for h, rec in streak.items() if int(rec.get("count") or 0) >= HIJACKED_DAYS]
+        if dead_hosts:
+            dead_set = set(dead_hosts)
+            www_dead = {"www." + h for h in dead_hosts}
+            site["candidates"] = [u for u in site.get("candidates", []) if host_of(u) not in dead_set]
+            site["allowed_hosts"] = [x for x in site.get("allowed_hosts", [])
+                                     if x not in dead_set and x not in www_dead]
+            eligible = [h for h in eligible if h not in dead_set]
+            for h in dead_hosts:
+                streak.pop(h, None)
+            changed_site = True
+            note_parts.append(f"连续 {HIJACKED_DAYS} 天被占用，剔除 {', '.join(dead_hosts)}")
+            site.setdefault("history", []).append({
+                "at": now_iso(), "action": "remove_hijacked", "domains": dead_hosts,
+                "streak_days": HIJACKED_DAYS})
+            site["history"] = site["history"][-10:]
+
+        # 规则 2：官方发布页给出可用镜像，且当前域名 down/hijacked 时自动切换
+        fresh_ok_hosts = [h for h in fresh_hosts
+                          if probe_results.get((site_id, "https://" + h), ("down", ""))[0] == "ok"]
+        new_default = None
+        if cur_status in ("down", "hijacked") and fresh_ok_hosts:
+            target = "https://" + fresh_ok_hosts[0]
+            if target != current:
+                site.setdefault("history", []).append({
+                    "at": now_iso(), "from": current, "to": target,
+                    "reason": f"{cur_status}: {cur_detail}；官方发布页给出可用镜像"})
+                site["history"] = site["history"][-10:]
+                site["current"] = target
+                new_default = target
+                cur_status = "switched"
+                changed_site = True
+                note_parts.append(f"当前域名异常，已自动切换到官方镜像 {target}")
+        elif cur_status == "down" and site.get("auto_switch"):
             ok_candidates = [u for u in site.get("candidates", []) if u != current
                              and probe_results.get((site_id, u), ("down", ""))[0] == "ok"]
             if ok_candidates:
@@ -692,6 +884,7 @@ def main():
                     "reason": f"down: {cur_detail}"})
                 site["history"] = site["history"][-10:]
                 site["current"] = ok_candidates[0]
+                new_default = ok_candidates[0]
                 cur_status = "switched"
                 changed_site = True
                 note_parts.append(f"已自动切换到 {ok_candidates[0]}")
@@ -700,27 +893,37 @@ def main():
             changed_site = True
         site["status"] = cur_status
 
-        # 插件：把新出现的可用域名补进 manifest 与源码
+        # 插件：一次完成新增/剔除域名、默认地址切换、缓存键升级与升版
         manifest_path = SRC_DIR / site_id / "manifest.json"
-        add_hosts = []
         if manifest_path.exists():
             manifest = read_json(manifest_path)
             have = set(manifest.get("permissions", {}).get("domains", []))
             add_hosts = [h for h in eligible if h not in have]
-            if add_hosts and not args.dry_run:
-                changed, detail = add_hosts_to_plugin(site_id, add_hosts, today_str())
+            if (add_hosts or dead_hosts or new_default) and not args.dry_run:
+                changed, detail = update_plugin(site_id, add_hosts=add_hosts,
+                                                remove_hosts=dead_hosts,
+                                                new_default=new_default,
+                                                ref_date=today_str())
                 if changed:
                     plugin_updates.append(site_id)
                     new_manifest = read_json(manifest_path)
                     site.setdefault("history", []).append({
-                        "at": now_iso(), "action": "add_domains", "domains": add_hosts,
+                        "at": now_iso(), "action": "update_plugin",
+                        "add": add_hosts, "remove": dead_hosts, "default": new_default,
                         "version": new_manifest.get("version")})
                     site["history"] = site["history"][-10:]
                     changed_site = True
                     note_parts.append(f"插件升到 {new_manifest.get('version')}：{detail}")
-            elif add_hosts:
+            elif add_hosts or dead_hosts or new_default:
                 plugin_updates.append(site_id)
-                note_parts.append("将新增域名 " + ", ".join(add_hosts))
+                parts = []
+                if add_hosts:
+                    parts.append("将新增域名 " + ", ".join(add_hosts))
+                if dead_hosts:
+                    parts.append("将剔除域名 " + ", ".join(dead_hosts))
+                if new_default:
+                    parts.append("将切换默认地址到 " + new_default)
+                note_parts.append("；".join(parts))
             else:
                 note_parts.append("域名名单已覆盖")
         else:
