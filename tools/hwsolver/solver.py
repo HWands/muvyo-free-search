@@ -178,19 +178,35 @@ class ChromeSession:
         self._err_f = None
         self.proc = None
 
-    def _err_tail(self, limit=500):
-        """Chrome 自身 stderr 的最后几行，以及 DISPLAY 状态，用于定位启动失败原因。"""
+    def _err_tail(self, limit=1500):
+        """Chrome 自身 stderr 的关键错误行，以及 DISPLAY 状态，用于定位启动失败原因。
+        DBus 的 'Could not parse server address' 在容器里通常只是非致命噪声，
+        因此按严重度挑选，避免把真正导致 exit=1 的 FATAL 行挤出日志。"""
         parts = []
         try:
             if self.err_path and os.path.exists(self.err_path):
                 with open(self.err_path, "rb") as f:
                     f.seek(0, os.SEEK_END)
                     n = f.tell()
-                    f.seek(max(0, n - 4096))
+                    f.seek(max(0, n - 32768))
                     tail = f.read().decode("utf-8", "replace")
-                tail = re.sub(r"\s+", " ", tail).strip()
-                if tail:
-                    parts.append("Chrome 输出: " + tail[-limit:])
+                lines = [re.sub(r"\s+", " ", ln).strip() for ln in tail.splitlines() if ln.strip()]
+                important_kw = ("fatal", "check failed", "out of memory", "missing x server",
+                                "failed to create", "in use", "shared libraries", "cannot open",
+                                "no such file", "permission denied", "address already in use",
+                                "error:net", "proxy", "crash", "aborted", "signal")
+                dbus_noise = ("failed to connect to the bus", "could not parse server address",
+                              "error:bus.cc", "dbus")
+                key_lines = [ln for ln in lines if any(k in ln.lower() for k in important_kw)
+                             and not any(k in ln.lower() for k in dbus_noise)]
+                other = [ln for ln in lines if not any(k in ln.lower() for k in dbus_noise)]
+                picked = []
+                for ln in key_lines + other[-12:]:
+                    if ln not in picked:
+                        picked.append(ln)
+                txt = " | ".join(picked)
+                if txt:
+                    parts.append("Chrome 输出: " + txt[-limit:])
         except Exception:
             pass
         if sys.platform.startswith("linux"):
@@ -252,7 +268,14 @@ class ChromeSession:
         # Chrome 的 stderr 留到临时文件里，启动失败时把末尾几行带进日志
         self.err_path = os.path.join(tempfile.gettempdir(), "hwsolver-chrome-stderr.log")
         self._err_f = open(self.err_path, "wb")
-        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._err_f)
+        # 从 Chrome 子进程环境里摘掉代理与 DBus 变量：
+        # 代理变量会改变 Chrome 出口（或被解析成非法地址），DBus 变量在 NAS 容器里指向无效总线，
+        # 会产生大量非致命的 'Could not parse server address' 噪声并掩盖真正的失败原因
+        child_env = dict(os.environ)
+        for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy",
+                  "DBUS_SESSION_BUS_ADDRESS", "DBUS_SYSTEM_BUS_ADDRESS"):
+            child_env.pop(k, None)
+        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._err_f, env=child_env)
         ws_url = None
         for _ in range(60):
             time.sleep(0.25)
@@ -666,9 +689,9 @@ def main():
     print("运行环境：%s/%s，DISPLAY=%s，配置目录=%s" % (
         sys.platform, os.uname().machine if hasattr(os, "uname") else "?", os.environ.get("DISPLAY", ""), args.profile))
     _hp = (os.environ.get("HW_PROXY") or "").strip()
-    print("代理：环境变量 %s；Chrome %s" % (
+    print("代理：环境变量 %s；Chrome %s（子进程环境已清除代理与 DBUS 变量）" % (
         _proxy_env_summary(),
-        ("走 HW_PROXY=%s" % re.sub(r"//[^/@]+@", "//***@", _hp)) if _hp else "强制直连（忽略上述环境变量）"))
+        ("走 HW_PROXY=%s" % re.sub(r"//[^/@]+@", "//***@", _hp)) if _hp else "强制直连"))
     print("在 Muvyo 各插件的求解器地址栏里填 http://<局域网IP>:%d 即可。" % args.port)
     print("首次请求会打开一个 Chrome 窗口（或 Xvfb 虚拟显示），请保持运行；Ctrl+C 退出。")
     try:
