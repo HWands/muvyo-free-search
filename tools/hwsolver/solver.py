@@ -81,7 +81,12 @@ INFO_JS = r"""
     var cf = /Just a moment|请稍候|請稍候|Checking your browser|Attention Required|安全验证|正在验证|Verify you are human/i.test(t)
       || (/Just a moment|请稍候|請稍候|Checking your browser|Verify you are human|正在验证|安全验证|Enable JavaScript and cookies/i.test(head) && txt.length < 400)
       || (txt.length < 300 && !!document.querySelector('#challenge-form, #cf-please-wait, #challenge-running, #cf-challenge-running, #challenge-stage, #turnstile-wrapper, iframe[src*="challenges.cloudflare.com"]'));
-    return JSON.stringify({t: t.slice(0,80), ready: document.readyState, url: location.href, len: txt.length, cf: !!cf});
+    var ifr = '';
+    try {
+      var f = document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="turnstile"]');
+      if (f) ifr = String(f.getAttribute('src') || '').split('?')[0].slice(0, 80);
+    } catch (e) {}
+    return JSON.stringify({t: t.slice(0,80), ready: document.readyState, url: location.href, len: txt.length, cf: !!cf, ifr: ifr, ts: (typeof window.turnstile !== 'undefined')});
   } catch (e) { return JSON.stringify({err: String(e)}); }
 })()
 """
@@ -366,7 +371,9 @@ class ChromeSession:
             note = int(time.time() - t0) // 10
             if note > last_note and note >= 1:
                 last_note = note
-                self.log("验证等待中（%ds，title=%r）" % (int(time.time() - t0), str(info.get("t", ""))[:40]))
+                self.log("验证等待中（%ds，title=%r，文本=%d字，iframe=%r，turnstile=%s）" % (
+                    int(time.time() - t0), str(info.get("t", ""))[:40], info.get("len", 0) or 0,
+                    info.get("ifr", "") or "", "有" if info.get("ts") else "无"))
         # 收尾：等 document 完成
         if passed:
             for _ in range(12):
@@ -427,6 +434,23 @@ def _host_of(u):
         return h.lower()
     except Exception:
         return ""
+
+
+def _egress_trace():
+    """求解失败时记录出口与时间信息，方便判断是出口 IP 还是本机时钟问题。"""
+    out = []
+    try:
+        req = urllib.request.Request("https://www.cloudflare.com/cdn-cgi/trace",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            txt = r.read().decode("utf-8", "replace")
+        kv = dict(line.split("=", 1) for line in txt.splitlines() if "=" in line)
+        for k in ("ip", "loc", "colo", "warp", "tls"):
+            if kv.get(k):
+                out.append("%s=%s" % (k, kv[k]))
+    except Exception as e:
+        out.append("trace 获取失败: %s" % e)
+    return "出口 " + " ".join(out)
 
 
 class Solver:
@@ -510,6 +534,8 @@ class Solver:
             ttl = re.sub(r"\s+", " ", tm.group(1)).strip()[:60] if tm else ""
             self.log("失败 %s -> %d, %d 字节, %.1fs（仍停留在验证页：title=%r，判定来源=%s）" % (
                 url[:80], status, len(html or ""), elapsed, ttl, "页面仍为验证页" if not passed else "返回内容疑似验证页"))
+            self.log("环境自检：UTC=%s；%s" % (
+                time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), _egress_trace()))
             return {
                 "status": "error",
                 "message": "hwsolver: challenge not solved within %.1f seconds" % timeout_s,
