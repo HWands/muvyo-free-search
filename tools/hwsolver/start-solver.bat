@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Muvyo SeedHub 本地求解器
+title hwsolver 本地求解器
 cd /d "%~dp0"
 python solver.py --port 8191 %*
 echo.

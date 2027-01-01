@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-hwsolver：FlareSolverr 兼容求解器（用于 SeedHub、吴签、ACGNX 等被 Cloudflare 托管验证拦截的站点）
+hwsolver：用真实 Chrome 通过 Cloudflare 验证的网页求解服务
+（用于 SeedHub、吴签、ACGNX、无极、电影港、蜜柑等站点）
+
+来源：HWands 从零编写的独立实现（Python 标准库 HTTP 服务 + websocket-client 直连
+Chrome DevTools Protocol），不是任何第三方求解器的克隆或分支，也不包含其源码，
+也不依赖 Selenium / WebDriver。
 
 原理：用本机已安装的 Chrome（必须有界面，--headless 会被识别）真实打开页面，
-等 Cloudflare 验证通过后，把 HTML / Cookie / User-Agent 按 FlareSolverr 的
-API 格式返回。Muvyo 里把「FlareSolverr 地址」指向本服务即可直接使用，
-无需修改插件。
+等 Cloudflare 验证通过后，返回 HTML / Cookie / User-Agent。
+Muvyo 里把各插件的求解器地址指向本服务即可使用，无需修改插件。
 
 用法：
     pip install websocket-client
     python solver.py --port 8191
 
-接口（与 FlareSolverr v3.x 兼容）：
-    GET  /            -> 200  "FlareSolverr is ready!"
-    POST /v1          -> {"cmd":"request.get","url":"...","maxTimeout":45000}
-                         返回 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
+接口（HTTP JSON）：
+    GET  /            -> 200  "hwsolver is ready!"（健康检查）
+    POST /v1          -> 请求 {"cmd":"request.get","url":"...","maxTimeout":45000}
+                         响应 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
+                         （字段结构由 Muvyo 插件的求解器接口约定决定，以便直接对接）
 
 说明：
 - 首次启动会打开一个最小化的 Chrome 窗口（不要关闭它），之后所有请求复用它；
@@ -42,7 +47,7 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "3.4.6-hwsolver"
+VERSION = "hwsolver-1.0.0"
 DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
 # 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
@@ -421,7 +426,7 @@ class Solver:
                     self.chrome.close()
                 return {
                     "status": "error",
-                    "message": "Error solving the challenge. %s" % e,
+                    "message": "hwsolver error: %s" % e,
                     "solution": {"url": url, "status": 0, "headers": {}, "response": "", "cookies": [], "userAgent": ""},
                     "startTimestamp": start_ms,
                     "endTimestamp": int(time.time() * 1000),
@@ -435,7 +440,7 @@ class Solver:
                 self.log("通过 %s -> %d, %d 字节, %.1fs, cookies=%d" % (url[:80], status, len(html), elapsed, len(cookies)))
                 return {
                     "status": "ok",
-                    "message": "Challenge solved!",
+                    "message": "hwsolver: challenge solved",
                     "solution": {
                         "url": final_url,
                         "status": status,
@@ -454,7 +459,7 @@ class Solver:
                 url[:80], status, len(html or ""), elapsed, ttl, "页面仍为验证页" if not passed else "返回内容疑似验证页"))
             return {
                 "status": "error",
-                "message": "Error solving the challenge. Timeout after %.1f seconds." % timeout_s,
+                "message": "hwsolver: challenge not solved within %.1f seconds" % timeout_s,
                 "solution": {
                     "url": final_url,
                     "status": status,
@@ -489,7 +494,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        data = b"FlareSolverr is ready!"
+        data = b"hwsolver is ready!"
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -523,11 +528,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="hwsolver：FlareSolverr 兼容求解器（真实 Chrome，有界面模式）")
+    ap = argparse.ArgumentParser(description="hwsolver：真实 Chrome 网页求解服务（有界面模式，独立自研实现）")
     ap.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0（局域网可访问）")
-    ap.add_argument("--port", type=int, default=8191, help="监听端口，默认 8191（与原 FlareSolverr 默认端口一致，可直接顶替）")
+    ap.add_argument("--port", type=int, default=8191, help="监听端口，默认 8191")
     ap.add_argument("--chrome", dest="chrome_path", default="", help="Chrome 可执行文件路径，默认自动查找")
-    ap.add_argument("--profile", default="", help="Chrome 配置目录，默认放在用户目录下的 .muvyo-solver")
+    ap.add_argument("--profile", default="", help="Chrome 配置目录，默认放在用户目录下的 hwsolver/chrome-profile")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
     if not args.profile:
@@ -545,7 +550,7 @@ def main():
 
     srv = Server((args.host, args.port), Handler)
     print("hwsolver 已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
-    print("在 Muvyo 的 FlareSolverr 地址里填 http://<局域网IP>:%d 即可。" % args.port)
+    print("在 Muvyo 各插件的求解器地址栏里填 http://<局域网IP>:%d 即可。" % args.port)
     print("首次请求会打开一个 Chrome 窗口（或 Xvfb 虚拟显示），请保持运行；Ctrl+C 退出。")
     try:
         srv.serve_forever()

@@ -1,6 +1,6 @@
-# hwsolver：NAS（极空间 / 群晖 / 飞牛等支持 Docker Compose 的设备）上的统一 Cloudflare 求解器
-# 所有插件（SeedHub / 吴签 / ACGNX / 无极 / 电影港 / 蜜柑）的「FlareSolverr 地址」都填 http://<NAS 的局域网 IP>:8191
-# 注意：原来的 flaresolverr 容器也占用 8191，启用本服务前先停用/删除原 flaresolverr 容器
+# hwsolver：NAS（极空间 / 群晖 / 飞牛等支持 Docker Compose 的设备）上的统一 Cloudflare 求解服务
+# 所有插件（SeedHub / 吴签 / ACGNX / 无极 / 电影港 / 蜜柑）的求解器地址都填 http://<NAS 的局域网 IP>:8191
+# 注意：若 NAS 上还有占用 8191 端口的旧求解器容器，启用本服务前先停用/删除它
 services:
   hwsolver:
     image: ghcr.io/hwands/hwsolver:latest

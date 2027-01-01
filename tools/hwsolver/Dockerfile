@@ -1,5 +1,5 @@
-# hwsolver（NAS / Docker 版）：统一的 FlareSolverr 替代，供所有插件共用
-# Xvfb 虚拟显示 + 真实 Chrome（有界面模式，非 headless）+ FlareSolverr 兼容 HTTP 接口
+# hwsolver（NAS / Docker 版）：HWands 从零编写的网页验证求解服务，供所有插件共用
+# Xvfb 虚拟显示 + 真实 Chrome（有界面模式，非 headless）+ HTTP JSON 求解接口
 # 支持 linux/amd64（x86_64 NAS：极空间/群晖/飞牛等）与 linux/arm64（ARM64 NAS/开发板）
 # 镜像由 GitHub Actions 分别在各架构原生构建并合并为多架构 manifest 推到 GHCR
 FROM debian:bookworm-slim
@@ -9,7 +9,9 @@ ARG TARGETARCH
 
 # GHCR 通过 source 标签把这个包关联到仓库，这样 Actions 里的 GITHUB_TOKEN 才有权限推送
 LABEL org.opencontainers.image.source="https://github.com/HWands/muvyo-free-search"
-LABEL org.opencontainers.image.description="hwsolver：Xvfb + 有界面 Chrome，FlareSolverr 兼容接口（SeedHub/吴签/ACGNX/无极/电影港/蜜柑 通用），支持 amd64/arm64"
+LABEL org.opencontainers.image.title="hwsolver"
+LABEL org.opencontainers.image.authors="HWands"
+LABEL org.opencontainers.image.description="hwsolver：Xvfb + 有界面 Chrome 的网页验证求解服务（SeedHub/吴签/ACGNX/无极/电影港/蜜柑 通用），支持 amd64/arm64"
 LABEL org.opencontainers.image.licenses="MIT"
 
 ENV DEBIAN_FRONTEND=noninteractive \
