@@ -332,15 +332,15 @@ class ChromeSession:
     # ---------- main entry ----------
     def fetch(self, url, timeout_s):
         """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua, passed)。
-        20 秒仍停在验证页时重载一次（不反复刷新），之后等到超时。"""
+        一直等到超时；中途不再重载（重载会打断 Cloudflare 正在进行中的验证，慢机器上更易卡死）。"""
         self.events = []
         self.last_doc = None
         t0 = time.time()
         self.send("Page.navigate", {"url": url}, timeout=15)
         passed = False
-        reloaded = False
         info = {}
         clicked_at = 0.0
+        last_note = 0
         while time.time() - t0 < timeout_s:
             self.pump(MAX_BODY_POLL)
             try:
@@ -362,15 +362,11 @@ class ChromeSession:
                             self.log("检测到人机验证框，已自动点击")
                 except Exception:
                     pass
-            # 20 秒还卡在验证页：重新加载一次重新抽取挑战（实测在机房 IP 上能显著提高通过率）；
-            # 只重载一次，之后一直等到超时，避免反复打断验证进度
-            if not reloaded and time.time() - t0 > 20:
-                reloaded = True
-                self.log("页面停在验证中（%r），重新加载一次" % str(info.get("t", ""))[:40])
-                try:
-                    self.send("Page.navigate", {"url": url}, timeout=15)
-                except Exception:
-                    pass
+            # 每 10 秒记一次进度，便于区分「一直在验证」和「卡死」
+            note = int(time.time() - t0) // 10
+            if note > last_note and note >= 1:
+                last_note = note
+                self.log("验证等待中（%ds，title=%r）" % (int(time.time() - t0), str(info.get("t", ""))[:40]))
         # 收尾：等 document 完成
         if passed:
             for _ in range(12):
