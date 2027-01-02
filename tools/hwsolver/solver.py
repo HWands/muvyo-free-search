@@ -13,7 +13,7 @@ Muvyo 里把各插件的求解器地址指向本服务即可使用，无需修�
     python solver.py --port 8191
 
 接口（HTTP JSON）：
-    GET  /            -> 200  "hwsolver-1.0.2 is ready!"（健康检查，同时显示当前版本）
+    GET  /            -> 200  "hwsolver-1.0.4 is ready!"（健康检查，同时显示当前版本）
     POST /v1          -> 请求 {"cmd":"request.get","url":"...","maxTimeout":45000}
                          响应 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
 
@@ -43,8 +43,8 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "hwsolver-1.0.3"
-DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
+VERSION = "hwsolver-1.0.4"
+DEFAULT_TIMEOUT = 180.0         # 秒，单次求解硬上限（吴签 CF 首次交互挑战约需 2 分钟，60 秒不够）
 MAX_BODY_POLL = 0.35
 # 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
 # 不匹配单独的 "challenge-platform"（正常页面里的 jsd/main.js 也含这个词，会误杀真实页面）
@@ -94,11 +94,25 @@ INFO_JS = r"""
 FRAME_JS = r"""
 (function(){
   try {
-    var f = document.querySelector('iframe[src*="challenges.cloudflare.com"]');
-    if (!f) return '';
-    var r = f.getBoundingClientRect();
-    if (r.width < 10 || r.height < 10) return '';
-    return JSON.stringify({x: r.left + 30, y: r.top + Math.min(30, r.height / 2), w: r.width, h: r.height});
+    function deepFrames(root, out){
+      out = out || [];
+      var all = root.querySelectorAll('*');
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (el.tagName === 'IFRAME' && /challenges\.cloudflare\.com|turnstile/.test(el.src || '')) out.push(el);
+        if (el.shadowRoot) deepFrames(el.shadowRoot, out);
+      }
+      return out;
+    }
+    var f = deepFrames(document)[0];
+    var r = null;
+    if (f) r = f.getBoundingClientRect();
+    if (!r || r.width < 10 || r.height < 10) {
+      var w = document.querySelector('.cf-turnstile') || document.querySelector('[class*="turnstile"]');
+      if (w) r = w.getBoundingClientRect();
+    }
+    if (!r || r.width < 10 || r.height < 10) return '';
+    return JSON.stringify({x: Math.round(r.left + 30), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height)});
   } catch (e) { return ''; }
 })()
 """
@@ -455,14 +469,110 @@ class ChromeSession:
         except Exception:
             return False
 
+    def turnstile_rect(self):
+        """通过 CDP DOM 树定位 Cloudflare Turnstile iframe 的位置。
+        Turnstile 的内部结构挂在闭包（closed）shadow root 上，页面 JS 查不到；
+        CDP 的 DOM.getDocument(pierce=True) 能从浏览器内部穿透。
+        注意：闭包 shadow 树里的节点 getBoxModel 会报 'Could not compute box model'，
+        因此用 DOM.resolveNode 拿到页面 JS 对象后调 getBoundingClientRect。"""
+        try:
+            doc = self.send("DOM.getDocument", {"depth": -1, "pierce": True}, timeout=15)
+            target = self._find_cf_iframe(doc.get("root") or {})
+            if not target:
+                return None
+            # 路线 1：resolveNode 成页面元素，getBoundingClientRect 取视口坐标
+            try:
+                rn = self.send("DOM.resolveNode", {"nodeId": target.get("nodeId")}, timeout=10)
+                oid = (rn.get("object") or {}).get("objectId")
+                if oid:
+                    fn = ("function(el){ var r = el.getBoundingClientRect();"
+                          " if (!r || r.width < 10 || r.height < 10) return null;"
+                          " return JSON.stringify({x: Math.round(r.left + 30),"
+                          " y: Math.round(r.top + r.height / 2),"
+                          " w: Math.round(r.width), h: Math.round(r.height)}); }")
+                    rr = self.send("Runtime.callFunctionOn",
+                                   {"objectId": oid, "functionDeclaration": fn,
+                                    "returnByValue": True}, timeout=10)
+                    v = (rr.get("result") or {}).get("value")
+                    if v:
+                        return json.loads(v)
+            except Exception:
+                pass
+            # 路线 2：getBoxModel（对可见的浅层节点通常可用）
+            box = self.send("DOM.getBoxModel", {"nodeId": target.get("nodeId")}, timeout=10)
+            quad = (box.get("model") or {}).get("content") or []
+            if len(quad) < 8:
+                return None
+            xs = quad[0::2]
+            ys = quad[1::2]
+            left, right = min(xs), max(xs)
+            top, bottom = min(ys), max(ys)
+            if right - left < 10 or bottom - top < 10:
+                return None
+            return {"x": int(left + 30), "y": int(top + (bottom - top) / 2),
+                    "w": int(right - left), "h": int(bottom - top)}
+        except Exception:
+            return None
+
+    def _find_cf_iframe(self, node):
+        try:
+            # 只认 IFRAME 元素：api.js 的 <script src> 也带 challenges.cloudflare.com，
+            # 不能仅凭 src 属性匹配，否则会点在脚本节点上
+            if node.get("nodeName") == "IFRAME":
+                attrs = node.get("attributes") or []
+                for i in range(0, len(attrs) - 1, 2):
+                    if attrs[i] == "src" and "challenges.cloudflare.com" in attrs[i + 1]:
+                        return node
+            for c in (node.get("children") or []):
+                r = self._find_cf_iframe(c)
+                if r:
+                    return r
+            for c in (node.get("shadowRoots") or []):
+                r = self._find_cf_iframe(c)
+                if r:
+                    return r
+            cd = node.get("contentDocument")
+            if cd:
+                r = self._find_cf_iframe(cd)
+                if r:
+                    return r
+        except Exception:
+            pass
+        return None
+
     # ---------- main entry ----------
-    def fetch(self, url, timeout_s):
+    def fetch(self, url, timeout_s, warmup=True, dwell_s=0.0):
         """打开 url 并等验证通过，返回 (status, final_url, headers, html, cookies, ua, passed)。
         一直等到超时；中途不再重载（重载会打断 Cloudflare 正在进行中的验证，慢机器上更易卡死）。"""
         self.events = []
         self.last_doc = None
         t0 = time.time()
-        self.send("Page.navigate", {"url": url}, timeout=15)
+        # 预热导航：先访问同站首页，再带 Referer 跳目标页。
+        # 吴签镜像等站点会把「无会话/无 Referer 的直跳搜索请求」302 回首页。
+        m0 = re.match(r"^(https?://[^/]+)", url)
+        origin = (m0.group(1) + "/") if m0 else ""
+        ref = origin
+        if warmup and origin and url.rstrip("/") != origin.rstrip("/"):
+            try:
+                self.send("Page.navigate", {"url": origin, "referrer": origin}, timeout=15)
+                hw_t = time.time()
+                while time.time() - hw_t < 8:
+                    self.pump(MAX_BODY_POLL)
+                    try:
+                        v = self.eval(INFO_JS)
+                        info = json.loads(v) if v else {}
+                    except Exception:
+                        info = {}
+                    if info.get("ready") == "complete" and info.get("len", 0) > 20:
+                        break
+                # 停留 dwell 秒：让页面上异步的脚本（广告/探针）跑完、信任 Cookie 下发
+                if dwell_s > 0:
+                    dwell_t = time.time()
+                    while time.time() - dwell_t < dwell_s:
+                        self.pump(0.5)
+            except Exception:
+                pass
+        self.send("Page.navigate", {"url": url, "referrer": ref}, timeout=15)
         passed = False
         info = {}
         clicked_at = 0.0
@@ -480,12 +590,20 @@ class ChromeSession:
             # 若出现 Turnstile / 人机验证 iframe，自动点一下复选框（每 5 秒最多一次）
             if info.get("cf") and time.time() - clicked_at > 5:
                 try:
+                    rect = None
                     fr = self.eval(FRAME_JS)
                     if fr:
-                        rect = json.loads(fr)
-                        if self.click(rect.get("x", 0), rect.get("y", 0)):
-                            clicked_at = time.time()
-                            self.log("检测到人机验证框，已自动点击")
+                        try:
+                            rect = json.loads(fr)
+                        except Exception:
+                            rect = None
+                    if not rect:
+                        # Turnstile 用闭包 shadow root，页面 JS 查不到；改用 CDP DOM 树穿透定位
+                        rect = self.turnstile_rect()
+                    if rect and self.click(rect.get("x", 0), rect.get("y", 0)):
+                        clicked_at = time.time()
+                        self.log("检测到人机验证框，已自动点击 (%d,%d) 区域 %dx%d" % (
+                            rect.get("x", 0), rect.get("y", 0), rect.get("w", 0), rect.get("h", 0)))
                 except Exception:
                     pass
             # 每 10 秒记一次进度，便于区分「一直在验证」和「卡死」
@@ -506,6 +624,44 @@ class ChromeSession:
                 if info.get("ready") == "complete":
                     break
                 self.pump(0.25)
+
+        # 重定向追逐：很多站点在页面加载完后再用 JS/iframe 通知跳转（如吴签的
+        # 网址安全中心 -> 镜像搜索）。继续监视 URL 变化，直到地址稳定数秒。
+        if passed and time.time() - t0 < timeout_s:
+            last_url = info.get("url") or url
+            stable = 0.0
+            chase_t = time.time()
+            chase_budget = min(15.0, max(4.0, timeout_s - (time.time() - t0) - 2.0))
+            while time.time() - chase_t < chase_budget:
+                self.pump(0.4)
+                try:
+                    v = self.eval(INFO_JS)
+                    cur = json.loads(v) if v else {}
+                except Exception:
+                    cur = {}
+                if cur:
+                    info = cur
+                cur_url = info.get("url") or last_url
+                if cur_url != last_url:
+                    self.log("检测到 JS 跳转 -> %s" % cur_url[:100])
+                    last_url = cur_url
+                    stable = 0.0
+                    # 等新页面加载完成
+                    for _ in range(16):
+                        try:
+                            v = self.eval(INFO_JS)
+                            c2 = json.loads(v) if v else {}
+                        except Exception:
+                            c2 = {}
+                        if c2:
+                            info = c2
+                        if info.get("ready") == "complete":
+                            break
+                        self.pump(0.25)
+                else:
+                    stable += 0.45
+                    if stable >= 2.2 and info.get("ready") == "complete":
+                        break
 
         html = ""
         try:
@@ -639,12 +795,12 @@ class Solver:
         self.log("Chrome 已启动（配置目录 %s）" % self.chrome.profile_dir)
         return self.chrome
 
-    def solve(self, url, timeout_s):
+    def solve(self, url, timeout_s, warmup=True, dwell_s=0.0):
         with self.lock:
             start_ms = int(time.time() * 1000)
             try:
                 ch = self.ensure_chrome()
-                status, final_url, headers, html, cookies, ua, passed = ch.fetch(url, timeout_s)
+                status, final_url, headers, html, cookies, ua, passed = ch.fetch(url, timeout_s, warmup=warmup, dwell_s=dwell_s)
             except Exception as e:
                 self.log("求解异常: %s: %s" % (type(e).__name__, e))
                 if self.chrome:
@@ -750,7 +906,11 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             timeout_s = 45.0
         timeout_s = max(10.0, min(timeout_s, DEFAULT_TIMEOUT))
-        out = SOLVER.solve(url, timeout_s)
+        warmup = body.get("warmup")
+        if warmup is None: warmup = True
+        try: dwell_s = float(body.get("dwell_ms") or 0) / 1000.0
+        except Exception: dwell_s = 0.0
+        out = SOLVER.solve(url, timeout_s, warmup=warmup, dwell_s=dwell_s)
         self._json(200, out)
 
 
