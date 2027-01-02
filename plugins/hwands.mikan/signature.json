@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.mikan",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "files": {
    "README.md": "8c2927d7f021469062e6472853a798c29c81ef3351fa1efe493747912c01aa2e",
-   "encrypted.json": "39840512985c6a2a7145f073ab9c718c568b342a77bc6c5d6bb5e8001b0f6523",
-   "manifest.json": "6ec76f6f36bcf9706c6df053d6458b1611c5f4623e077f2eb25035e124e329fb"
+   "encrypted.json": "ec6fc41761bf8207a0fb0cc0752c1a9b00cad8637a049419703b49780bbb2db5",
+   "manifest.json": "8df7650d3d4d2eaa764a9a801dc771c9d4ab4351250688fc5fb4e109906450cf"
   }
  },
- "signature": "Wo7c2k/VDRn/6t89SquT1vQTEAJCq5Eufe/Va0gkWHdfJZ8swP+Lpw+HWZTCI9bmCpaTm1PnosrS0JkBcOhyAQ=="
+ "signature": "q1uNYj8kFUM8YeipmHChMmuBE0nNqK+VlPdontaUD3sbll4HnB0GbeuvwsBUMPahtIRrQc9TOVsQiMbLUKeXAw=="
 }

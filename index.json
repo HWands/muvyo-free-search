@@ -1,11 +1,11 @@
 {
  "name": "HWands 的 Muvyo 插件仓库",
- "sequence": 137,
+ "sequence": 146,
  "plugins": [
   {
    "id": "hwands.acgnx",
    "name": "ACGNX 末日动漫",
-   "version": "1.3.6",
+   "version": "1.3.7",
    "description": "ACGNX 末日动漫资源搜索，通过站点 RSS 搜索接口直接获取磁力链接，无需浏览器验证；当前主入口为 share.acgnx.se（.cc / .net 均会跳转至 .se）。支持按标题关键词检索，单次最多 50 条。",
    "author": "HWands",
    "path": "plugins/hwands.acgnx",
@@ -14,7 +14,7 @@
   {
    "id": "hwands.dmhy",
    "name": "动漫花园",
-   "version": "1.2.7",
+   "version": "1.2.8",
    "description": "动漫花园（share.dmhy.org）资源搜索，直接返回磁力链接。国内网络下主站域名的解析被污染，插件会自动改用 AnimeGarden 镜像（收录的是同一批动漫花园资源），无需代理；也可在 compose 里修正解析或使用代理访问主站。",
    "author": "HWands",
    "path": "plugins/hwands.dmhy",
@@ -23,7 +23,7 @@
   {
    "id": "hwands.dyg22",
    "name": "电影港网",
-   "version": "1.1.9",
+   "version": "1.1.10",
    "description": "电影港网（www.dyg22.com）资源搜索，返回 torrent 种子直链。默认直连；下载需 Muvyo ≥ 3.13.0 并配置 BT 下载器。",
    "author": "HWands",
    "path": "plugins/hwands.dyg22",
@@ -32,7 +32,7 @@
   {
    "id": "hwands.mikan",
    "name": "蜜柑计划",
-   "version": "1.1.8",
+   "version": "1.1.9",
    "description": "蜜柑计划资源搜索，从种子链接提取 infohash 直接返回磁力，无需配置下载器。默认使用官方国内直连域名 mikanime.tv，无需代理；主站 mikanani.me 需在 Muvyo 里配置系统代理后才能访问。",
    "author": "HWands",
    "path": "plugins/hwands.mikan",
@@ -41,7 +41,7 @@
   {
    "id": "hwands.seedhub",
    "name": "SeedHub",
-   "version": "1.2.10",
+   "version": "1.2.11",
    "description": "SeedHub 资源搜索，返回磁力链接。站点在 Cloudflare 后，必须在插件设置里填写你自己的求解器地址；未填写时会明确提示，而不是返回空结果。",
    "author": "HWands",
    "path": "plugins/hwands.seedhub",
@@ -50,7 +50,7 @@
   {
    "id": "hwands.telegram",
    "name": "Telegram 视频转存",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
    "author": "HWands",
    "path": "plugins/hwands.telegram",
@@ -59,7 +59,7 @@
   {
    "id": "hwands.wuji",
    "name": "无极磁力",
-   "version": "1.1.15",
+   "version": "1.1.16",
    "description": "无极磁链（ØMagnet）资源搜索，返回磁力链接。跟随官方发布页域名，默认直连，被 Cloudflare 拦截时自动经求解器求解。",
    "author": "HWands",
    "path": "plugins/hwands.wuji",
@@ -68,7 +68,7 @@
   {
    "id": "hwands.wuqian",
    "name": "吴签磁力",
-   "version": "1.3.19",
+   "version": "1.3.20",
    "description": "吴签磁力资源搜索，返回磁力链接。站点的 Cloudflare 验证经求解器通过一次后会保留一段时间，之后不再需要浏览器；未配置求解器时会明确提示。",
    "author": "HWands",
    "path": "plugins/hwands.wuqian",

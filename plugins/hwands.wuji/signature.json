@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.wuji",
-  "version": "1.1.15",
+  "version": "1.1.16",
   "files": {
    "README.md": "01e4ae65750f8ce5920dffeb832ca01013203340ce727b5e63db6f555c550c28",
-   "encrypted.json": "17272162a2d91c4c9757b543b55f0ab4de118306ec73d34f8b0cdb3f0433cd28",
-   "manifest.json": "f0434da82451c90ed7e3adea3caad83bcce6bd52e119db85ac7ca47b48680b21"
+   "encrypted.json": "fcddba83cb901fed210b4b39e476a3f34285807af08f67a7cf8e40ee2cb0ee78",
+   "manifest.json": "9a3c4da43f20a18492e7368cbb891979baed441e835edec5a2e707e456f3158f"
   }
  },
- "signature": "nrSIwfrfJa2M3TzA2n5XyULv17dCb0rEbnxSoO/NY847bR4lGC3sjQh4Q4WyQbgcvm1IuYQ5Ya7CTEl4w41oDw=="
+ "signature": "eZ4xE4Apd494ZCyuwnD/geh86TisdyFao5sz5YijZuETsXN7MSa90WUDFfU/b7uMbHE+s3ZlWUBM8b7JlCq2BA=="
 }
