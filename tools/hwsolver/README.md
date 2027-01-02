@@ -53,7 +53,7 @@
 ## 接口与兼容性
 
 - 只实现插件用到的 `cmd=request.get`（`GET /` 健康检查，`POST /v1` 求解），其他命令（`sessions.*` / `request.post`）不支持，现有插件都没有用到。
-- `GET /` 返回 `hwsolver is ready!`；`POST /v1` 返回 `{"status":"ok","solution":{url,status,headers,response,cookies,userAgent},...}`。
+- `GET /` 返回 `hwsolver-1.0.2 is ready!`（同时显示当前版本，用于核对镜像是否为最新）；`POST /v1` 返回 `{"status":"ok","solution":{url,status,headers,response,cookies,userAgent},...}`。
 - 单实例 Chrome，多个请求会按顺序排队（已把监听队列调大到 64）；并发搜索时后到的请求需要等前一个完成。
 - 单次求解上限 60 秒，覆盖各插件的 `max_timeout`（吴签/无极/电影港/蜜柑/SeedHub 45 秒，ACGNX 60 秒）。
 - 插件传入的 `cookies` 参数会被忽略：Chrome 自己的配置目录会保留各站点 Cookie，效果相同。
@@ -71,7 +71,7 @@
 
 ```bash
 curl http://<NAS的IP>:8191/
-# -> hwsolver is ready!
+# -> hwsolver-1.0.2 is ready!
 
 curl -s -X POST http://<NAS的IP>:8191/v1 -H "Content-Type: application/json" \
   -d '{"cmd":"request.get","url":"https://sidhub.cc/","maxTimeout":45000}'

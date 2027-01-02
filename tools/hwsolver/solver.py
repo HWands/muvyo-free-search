@@ -13,7 +13,7 @@ Muvyo 里把各插件的求解器地址指向本服务即可使用，无需修�
     python solver.py --port 8191
 
 接口（HTTP JSON）：
-    GET  /            -> 200  "hwsolver is ready!"（健康检查）
+    GET  /            -> 200  "hwsolver-1.0.2 is ready!"（健康检查，同时显示当前版本）
     POST /v1          -> 请求 {"cmd":"request.get","url":"...","maxTimeout":45000}
                          响应 {"status":"ok","solution":{url,status,headers,response,cookies,userAgent}}
 
@@ -43,7 +43,7 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "hwsolver-1.0.1"
+VERSION = "hwsolver-1.0.2"
 DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
 # 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
@@ -686,7 +686,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        data = b"hwsolver is ready!"
+        data = (VERSION + " is ready!").encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -741,7 +741,8 @@ def main():
         request_queue_size = 64  # 多个插件同时请求时排队，不丢连接
 
     srv = Server((args.host, args.port), Handler)
-    print("hwsolver 已启动：http://0.0.0.0:%d  (Chrome: %s)" % (args.port, args.chrome_path))
+    print("hwsolver 已启动：%s  (Chrome: %s)" % (VERSION, args.chrome_path))
+    print("监听地址：http://0.0.0.0:%d" % args.port)
     print("运行环境：%s/%s，DISPLAY=%s，配置目录=%s" % (
         sys.platform, os.uname().machine if hasattr(os, "uname") else "?", os.environ.get("DISPLAY", ""), args.profile))
     _hp = (os.environ.get("HW_PROXY") or "").strip()
