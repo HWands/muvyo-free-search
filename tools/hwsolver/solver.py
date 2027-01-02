@@ -43,7 +43,7 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "hwsolver-1.0.0"
+VERSION = "hwsolver-1.0.1"
 DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
 # 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
@@ -140,6 +140,61 @@ def free_port():
     return port
 
 
+def ensure_xvfb(log):
+    """Linux 下确保 DISPLAY 对应的 X server 可用；Xvfb 中途退出时自动恢复。
+
+    容器里 Xvfb 可能因为内存压力或异常被终止；此时 entrypoint 已 exec 成 solver，
+    没人再拉起虚拟显示，Chrome 会直接报 'Missing X server or $DISPLAY' 退出。
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    disp = (os.environ.get("DISPLAY") or "").strip()
+    candidates = []
+    for d in ([disp] if disp == ":99" else [disp, ":99"]):
+        m = re.match(r"^:(\d+)", d or "")
+        if m:
+            candidates.append((d, "/tmp/.X11-unix/X" + m.group(1)))
+    if not candidates:
+        return
+    for display, sock in candidates:
+        if os.path.exists(sock):
+            if display != disp:
+                os.environ["DISPLAY"] = display
+                log("已切换到可用显示：DISPLAY=%s" % display)
+            return
+        os.makedirs("/tmp/.X11-unix", exist_ok=True)
+        try:
+            os.chmod("/tmp/.X11-unix", 0o1777)
+        except Exception:
+            pass
+        try:
+            with open("/tmp/xvfb.log", "ab") as err_f:
+                proc = subprocess.Popen(
+                    ["Xvfb", display, "-screen", "0", "1366x900x24",
+                     "-nolisten", "tcp", "-ac", "-noreset"],
+                    stdout=subprocess.DEVNULL, stderr=err_f)
+        except FileNotFoundError:
+            log("未找到 Xvfb，请确认镜像已安装 xvfb")
+            return
+        for _ in range(100):
+            if os.path.exists(sock):
+                os.environ["DISPLAY"] = display
+                log("Xvfb 已自动恢复：DISPLAY=%s" % display)
+                return
+            if proc.poll() is not None:
+                break
+            time.sleep(0.1)
+        try:
+            with open("/tmp/xvfb.log", "rb") as f:
+                f.seek(0, os.SEEK_END)
+                f.seek(max(0, f.tell() - 2048))
+                tail = f.read().decode("utf-8", "replace").strip()
+            log("Xvfb 启动失败（DISPLAY=%s）：%s" % (display, tail[-600:] or "无输出"))
+        except Exception:
+            log("Xvfb 启动失败（DISPLAY=%s）" % display)
+    log("Xvfb 不可用，Chrome 可能无法以有界面模式启动")
+
+
 class ChromeSession:
     def __init__(self, chrome_path, profile_dir, log):
         self.chrome_path = chrome_path
@@ -220,6 +275,7 @@ class ChromeSession:
 
     def start(self):
         self.close()
+        ensure_xvfb(self.log)
         pathlib.Path(self.profile_dir).mkdir(parents=True, exist_ok=True)
         # 清掉上次异常退出留下的单例锁文件；残留的锁会让 Chrome 认为配置目录被占用而直接退出
         for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):

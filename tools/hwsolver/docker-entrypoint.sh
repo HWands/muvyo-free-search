@@ -18,7 +18,7 @@ DISP_NUM="${DISP_NUM%%.*}"
 if [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ]; then
   mkdir -p /tmp/.X11-unix 2>/dev/null || true
   chmod 1777 /tmp/.X11-unix 2>/dev/null || true
-  Xvfb "$DISPLAY" -screen 0 1366x900x24 -nolisten tcp -ac >/tmp/xvfb.log 2>&1 &
+  Xvfb "$DISPLAY" -screen 0 1366x900x24 -nolisten tcp -ac -noreset >/tmp/xvfb.log 2>&1 &
   XVFB_PID=$!
   i=0
   while [ ! -S "/tmp/.X11-unix/X${DISP_NUM}" ] && [ "$i" -lt 150 ]; do

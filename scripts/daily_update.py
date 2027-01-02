@@ -96,7 +96,7 @@ PLUGIN_RULES = {
         },
     },
     "hwands.acgnx": {
-        "family": r"^(?:www\.)?share\.acgnx\.(?:cc|net)$",
+        "family": r"^(?:www\.)?share\.acgnx\.(?:cc|net|se)$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": ["FALLBACK_BASES"],
         "exclude": [],
