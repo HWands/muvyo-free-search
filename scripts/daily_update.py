@@ -18,6 +18,8 @@
   未再列出），才从候选与插件白名单移除，并自动升版重签；阈值由 HIJACKED_DAYS 控制。
 - 官方镜像自愈：当前域名 down/hijacked，而官方发布页给出探测为 ok 的镜像时，
   自动切换 current 与插件默认地址、升级本地缓存键并升版发布；机房出口被误判时不触发。
+- 搜索页实测：对配置了 search_probe 的站点额外请求一次搜索页，识别停放页与 HTTP 503
+  等搜索层故障（403/验证页只算 unknown，不据此删域名）；有实测可用的镜像时自动切换。
 - 403 / 429 / Cloudflare 验证页 / 5xx 视为 blocked（可能只是需要验证），不当作失效；
   只有连接失败、404/410、跳出白名单、页面特征不符才视为 down / hijacked。
 - 发现源被 Cloudflare 拦住时不会误判，脚本继续用 sites.json 里已有候选；本机带 Chrome
@@ -61,6 +63,10 @@ PLUGIN_RULES = {
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": ["FALLBACK_BASES"],
         "exclude": ["keepshare.cc", "www.keepshare.cc"],
+        "search_probe": {
+            "path": "/s/{q}/", "keyword": "test",
+            "ok": [r"/movies/\d+/"], "bad_status": [503],
+        },
     },
     "hwands.wuji": {
         "family": (r"^(?:www\.)?(?:[a-z0-9-]+\.)*"
@@ -69,36 +75,67 @@ PLUGIN_RULES = {
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": ["SEARCH_BASES"],
         "exclude": ["viayoo.com", "www.viayoo.com"],
+        "search_probe": {
+            "path": "/search?q={q}", "keyword": "test",
+            "ok": [r'class="result-title"'], "bad_status": [503],
+        },
     },
     "hwands.wuqian": {
         "family": r"^(?:www\.)?wuqian[a-z0-9]*\.(?:cc|top|org|net)$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": [],
         "exclude": ["wqfabu.cc", "www.wqfabu.cc"],
+        # 搜索页实测：200+结果卡片视为可用；503/停放页视为搜索层故障；CF 403 只算待验证
+        "search_probe": {
+            "path": "/search?keyword={q}",
+            "keyword": "test",
+            "ok": [r"panel-title link"],
+            "home": [r'id="search-form"'],
+            "bad_status": [503],
+            "fallback_hosts": ["wuqianso.org", "wuqiandb.cc"],
+        },
     },
     "hwands.acgnx": {
         "family": r"^(?:www\.)?share\.acgnx\.(?:cc|net)$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": ["FALLBACK_BASES"],
         "exclude": [],
+        "search_probe": {
+            "path": "/search.php?keyword={q}", "keyword": "test",
+            "ok": [r"show-[0-9a-f]{40}\.html"], "bad_status": [503],
+        },
     },
     "hwands.dmhy": {
         "family": r"^(?:www\.)?(?:share\.)?dmhy\.org$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": [],
         "exclude": [],
+        "search_probe": {
+            "path": "/topics/list?keyword={q}", "keyword": "test",
+            "ok": [r"/topics/view/"], "bad_status": [503],
+        },
     },
     "hwands.mikan": {
         "family": r"^(?:www\.)?(?:mikanani\.me|mikanime\.tv)$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": [],
         "exclude": [],
+        # 该插件 DEFAULT_BASE 专指主站 HTML 入口，RSS 入口另由 RSS_BASE 指定，不可与 current 强行同步
+        "sync_default": False,
+        "search_probe": {
+            "path": "/RSS/Search?searchstr={q}", "keyword": "test",
+            "ok": [r"<rss[\s>]"], "bad_status": [503],
+        },
     },
     "hwands.dyg22": {
         "family": r"^(?:www\.|m\.|dl\d+\.)?dyg22\.com$",
         "js_hosts": ["SITE_HOSTS"],
         "js_bases": [],
         "exclude": [],
+        "search_probe": {
+            "path": "/search.php?s={q}", "keyword": "test",
+            "ok": [r'class="item-list"'], "bad_status": [503],
+        },
     },
     "hwands.telegram": {
         "family": r"^(?:www\.)?(?:t\.me|telegram\.me|telegra\.ph)$",
@@ -243,6 +280,36 @@ def probe_host_is_usable(host, site_cfg):
     return status in ("ok", "blocked"), status, detail
 
 
+def probe_search(host, rule, family=None):
+    """实测域名的搜索页，返回 (state, detail)：ok（拿到结果特征）/ bad（503、停放页等搜索层故障）/ unknown（需浏览器验证，不能据此判死）。"""
+    sp = rule.get("search_probe")
+    if not sp:
+        return "unknown", "未配置搜索页实测"
+    q = urllib.parse.quote(str(sp.get("keyword") or "test"))
+    url = "https://" + host + str(sp.get("path") or "/search?keyword={q}").format(q=q)
+    status, body, final, note = http_get(url, timeout=TIMEOUT)
+    if has_strong_challenge(body):
+        return "unknown", f"搜索页为验证页（HTTP {status}）"
+    if status in (sp.get("bad_status") or []):
+        return "bad", f"搜索页 HTTP {status}（{len(body or '')} 字节）"
+    if status == 200:
+        final_host = host_of(final)
+        if final_host and re.sub(r"^www\.", "", final_host) != re.sub(r"^www\.", "", host):
+            if family and family.match(final_host):
+                return "unknown", f"搜索页跳转到同家族镜像 {final_host}"
+            return "bad", f"搜索页跳转到站外 {final_host}"
+        if any(re.search(p, body, re.I) for p in (sp.get("ok") or [])):
+            return "ok", "搜索页返回结果特征"
+        if any(re.search(p, body, re.I) for p in (sp.get("home") or [])):
+            return "unknown", "搜索页被送回首页"
+        if re.search(r"没有找到|暂无结果|无相关结果|无结果|没有搜索结果|0\s*条结果|No results found", body, re.I):
+            return "unknown", "搜索页无匹配结果"
+        if has_soft_block_marker(body) or len((body or "").strip()) < 1500:
+            return "unknown", "搜索页疑似拦截页"
+        return "bad", f"搜索页内容不符（{len(body or '')} 字节，非结果页）"
+    return "unknown", f"搜索页 HTTP {status}"
+
+
 # ---------------- 域名发现 ----------------
 
 
@@ -302,6 +369,11 @@ def discover_wuqian(cfg, use_chrome=False):
                 hosts.append(h)
         if hosts:
             note = f"wqfabu.cc 页面文本找到 {len(hosts)} 个相关域名"
+    if not hosts:
+        # 发布页本身被停放或不可读时，退回当前实测可用的内置镜像，避免自愈链路断在发现源
+        fallback = ((PLUGIN_RULES.get("hwands.wuqian") or {}).get("search_probe") or {}).get("fallback_hosts") or []
+        hosts = list(fallback)
+        note = "wqfabu.cc 未列出可用镜像（可能被停放），使用内置兜底镜像 " + ", ".join(hosts)
     return hosts, note
 
 
@@ -761,6 +833,32 @@ def main():
             except Exception as exc:
                 probe_results[key] = ("down", f"{type(exc).__name__}: {exc}")
 
+    # 1b) 搜索页实测：只针对配置了 search_probe 的站点，识别 503 / 停放页等搜索层故障
+    search_results = {}
+    search_targets = []
+    for site_id, site in sites.items():
+        if only and site_id not in only:
+            continue
+        sp = (PLUGIN_RULES.get(site_id) or {}).get("search_probe")
+        if not sp:
+            continue
+        targets = []
+        for u in [site.get("current", "")] + list(site.get("candidates") or []) + list(sp.get("fallback_hosts") or []):
+            h = re.sub(r"^www\.", "", (host_of(u) or str(u)).lower())
+            if h and h not in targets:
+                targets.append(h)
+        for h in targets[:5]:
+            search_targets.append((site_id, h))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(probe_search, h, PLUGIN_RULES.get(sid) or {},
+                               re.compile((PLUGIN_RULES.get(sid) or {}).get("family") or r"$^", re.I)): (sid, h)
+                   for sid, h in search_targets}
+        for fut, key in futures.items():
+            try:
+                search_results[key] = fut.result()
+            except Exception as exc:
+                search_results[key] = ("unknown", f"{type(exc).__name__}: {exc}")
+
     report.append("| 插件 | 当前域名 | 状态 | 官方发现 | 处理 |")
     report.append("|---|---|---|---|---|")
 
@@ -843,6 +941,30 @@ def main():
         if streak != old_streak:
             changed_site = True  # 持久化连续计数，跨天累计
         dead_hosts = [h for h, rec in streak.items() if int(rec.get("count") or 0) >= HIJACKED_DAYS]
+        # 搜索页连续 2 天实测为 bad（503 / 停放页等）且官方发布页未列出的域名，一并剔除
+        if rule.get("search_probe"):
+            search_streak = site.setdefault("search_bad_streak", {})
+            old_search_streak = dict(search_streak)
+            monitored = {re.sub(r"^www\.", "", x or "").lower() for x in monitored_hosts}
+            for h in sorted(monitored):
+                if not h or h in excluded or not family.match(h) or h in fresh_hosts or h == current_host:
+                    continue
+                st, detail = search_results.get((site_id, h), ("unknown", ""))
+                if st == "bad":
+                    rec = dict(search_streak.get(h) or {})
+                    rec["count"] = int(rec.get("count") or 0) + 1
+                    rec["last"] = now_iso()
+                    rec["reason"] = detail
+                    search_streak[h] = rec
+                elif h in search_streak:
+                    del search_streak[h]
+            if search_streak != old_search_streak:
+                changed_site = True
+            for h, rec in list(search_streak.items()):
+                if int(rec.get("count") or 0) >= 2 and h not in dead_hosts:
+                    dead_hosts.append(h)
+                if int(rec.get("count") or 0) >= 2:
+                    search_streak.pop(h, None)
         if dead_hosts:
             dead_set = set(dead_hosts)
             www_dead = {"www." + h for h in dead_hosts}
@@ -853,7 +975,7 @@ def main():
             for h in dead_hosts:
                 streak.pop(h, None)
             changed_site = True
-            note_parts.append(f"连续 {HIJACKED_DAYS} 天被占用，剔除 {', '.join(dead_hosts)}")
+            note_parts.append(f"连续异常确认，剔除 {', '.join(dead_hosts)}")
             site.setdefault("history", []).append({
                 "at": now_iso(), "action": "remove_hijacked", "domains": dead_hosts,
                 "streak_days": HIJACKED_DAYS})
@@ -888,6 +1010,51 @@ def main():
                 cur_status = "switched"
                 changed_site = True
                 note_parts.append(f"已自动切换到 {ok_candidates[0]}")
+
+        # 规则 3：搜索页实测发现当前域名出现 503 / 停放页等搜索层故障，
+        # 且存在实测可用的镜像时自动切换（403 / 浏览器验证页只算 unknown，不会误触发）
+        search_note = ""
+        if rule.get("search_probe"):
+            summary = [f"{h}={search_results[(site_id, h)][0]}"
+                       for (sid, h) in sorted(search_results) if sid == site_id]
+            search_note = "搜索实测：" + "、".join(summary)
+            cand_hosts = [host_of(u) for u in candidates]
+            def _rank(h):
+                if h in fresh_hosts:
+                    return 0
+                if h in cand_hosts:
+                    return 1
+                return 2
+            ok_hosts = sorted({h for (sid, h), (st, _) in search_results.items()
+                               if sid == site_id and st == "ok"}, key=_rank)
+            cur_search = search_results.get(
+                (site_id, re.sub(r"^www\.", "", current_host)), ("unknown", ""))
+            if cur_status != "switched" and ok_hosts and ok_hosts[0] != current_host \
+                    and (cur_search[0] == "bad" or cur_status in ("down", "hijacked")):
+                target = "https://" + ok_hosts[0]
+                site.setdefault("history", []).append({
+                    "at": now_iso(), "from": current, "to": target,
+                    "reason": f"搜索层异常：{current_host} {cur_search[1]}；{ok_hosts[0]} 搜索页实测可用"})
+                site["history"] = site["history"][-10:]
+                site["current"] = target
+                new_default = target
+                cur_status = "switched"
+                changed_site = True
+                note_parts.append(f"搜索页实测自愈：切换到 {target}（{cur_search[1]}）")
+
+        # 规则 4：仓库内部一致性——sites.json 的 current 与插件 DEFAULT_BASE 漂移时自动同步
+        expected_current = site.get("current") or ""
+        main_path = SRC_DIR / site_id / "main.js"
+        cur_search_state = search_results.get(
+            (site_id, re.sub(r"^www\.", "", current_host)), ("unknown", ""))[0]
+        if expected_current and rule.get("sync_default", True) and main_path.exists() \
+                and (SRC_DIR / site_id / "manifest.json").exists():
+            js_now = main_path.read_text(encoding="utf-8")
+            m_def = re.search(r"(var\s+DEFAULT_BASE\s*=\s*['\"])([^'\"]+)(['\"])", js_now)
+            if m_def and m_def.group(2).rstrip("/") != expected_current.rstrip("/") \
+                    and cur_status not in ("down", "hijacked") and cur_search_state != "bad":
+                new_default = expected_current
+                note_parts.append(f"插件默认地址与 sites.json 不一致，已同步至 {expected_current}")
 
         if cur_status != old_status:
             changed_site = True
@@ -938,6 +1105,8 @@ def main():
             note_parts.append("sites.json 新候选 " + ", ".join(added_candidates))
         if discover_note:
             note_parts.append(discover_note)
+        if search_note:
+            note_parts.append(search_note)
 
         report.append(f"| {site.get('name', site_id)} | {current} | {cur_status} | "
                       f"{', '.join(fresh_hosts) or '—'} | {'；'.join(note_parts).replace('|', '/')} |")
