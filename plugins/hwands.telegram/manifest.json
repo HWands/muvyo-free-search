@@ -2,10 +2,10 @@
   "api": 1,
   "id": "hwands.telegram",
   "name": "Telegram 视频转存",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "HWands",
   "description": "监听 Telegram 频道与转存中转群里的视频资源，提取网盘分享和磁力并交给 Muvyo 订阅转存。",
-  "release_notes": "1.0.2：搜索结果增加关键词相关性校验；总条数默认 50 条，支持单次单独指定。 1.0.1：修复消息正文磁力/电驴链接漏提取、搜索粘贴多条链接重复；精简说明文档。",
+  "release_notes": "1.0.3：放宽搜索命中标准：标题包含完整关键词、或命中任一有效词元（≥2 字符）即算相关，不再要求关键词的全部词元都出现在标题里；站点返回的相关结果不再被误过滤。 1.0.2：搜索结果增加关键词相关性校验；总条数默认 50 条，支持单次单独指定。 1.0.1：修复消息正文磁力/电驴链接漏提取、搜索粘贴多条链接重复；精简说明文档。",
   "min_mv_version": "3.13.0",
   "permissions": {
     "domains": [
@@ -32,9 +32,18 @@
       "type": "select",
       "default": "auto",
       "options": [
-        {"value": "auto", "label": "自动（先网页版，失败改用账号）"},
-        {"value": "account", "label": "只用 Telegram 账号"},
-        {"value": "web", "label": "只用网页版（不需登录）"}
+        {
+          "value": "auto",
+          "label": "自动（先网页版，失败改用账号）"
+        },
+        {
+          "value": "account",
+          "label": "只用 Telegram 账号"
+        },
+        {
+          "value": "web",
+          "label": "只用网页版（不需登录）"
+        }
       ],
       "help": "自动：先读网页版，读不到且已登录 Telegram 账号时改用账号读。网页版只能看到每个频道最近约 20 条，监听请以账号读为主。"
     },
@@ -44,8 +53,14 @@
       "type": "select",
       "default": "https://telegram.me",
       "options": [
-        {"value": "https://telegram.me", "label": "telegram.me"},
-        {"value": "https://t.me", "label": "t.me"}
+        {
+          "value": "https://telegram.me",
+          "label": "telegram.me"
+        },
+        {
+          "value": "https://t.me",
+          "label": "t.me"
+        }
       ],
       "help": "读公开频道网页版时先用哪个域名，连不上会自动换另一个。"
     },
@@ -73,11 +88,18 @@
     "sections": [
       {
         "title": "频道",
-        "fields": ["channels", "reader", "web_base"]
+        "fields": [
+          "channels",
+          "reader",
+          "web_base"
+        ]
       },
       {
         "title": "筛选",
-        "fields": ["limit", "keywords"]
+        "fields": [
+          "limit",
+          "keywords"
+        ]
       }
     ]
   },
