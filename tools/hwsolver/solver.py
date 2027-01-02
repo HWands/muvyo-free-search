@@ -43,7 +43,7 @@ except ImportError:
     sys.stderr.write("缺少依赖 websocket-client，请先执行: pip install websocket-client\n")
     raise
 
-VERSION = "hwsolver-1.0.2"
+VERSION = "hwsolver-1.0.3"
 DEFAULT_TIMEOUT = 60.0          # 秒，单次求解硬上限（各插件 max_timeout 不超过 60 秒）
 MAX_BODY_POLL = 0.35
 # 与 SeedHub 插件 isChallenge 保持同一口径：只匹配验证页专用特征，
@@ -140,7 +140,25 @@ def free_port():
     return port
 
 
-def ensure_xvfb(log):
+def _x_server_alive(sock):
+    """真正去连接 X 套接字验证 X server 是否存活。
+
+    Xvfb 被 OOM 杀掉（SIGKILL）时套接字文件会残留在磁盘上，
+    只判断 os.path.exists 会误判为可用，导致 Chrome 报 Missing X server。
+    """
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(1.0)
+        try:
+            s.connect(sock)
+            return True
+        finally:
+            s.close()
+    except Exception:
+        return False
+
+
+def ensure_xvfb(log, force=False):
     """Linux 下确保 DISPLAY 对应的 X server 可用；Xvfb 中途退出时自动恢复。
 
     容器里 Xvfb 可能因为内存压力或异常被终止；此时 entrypoint 已 exec 成 solver，
@@ -157,16 +175,24 @@ def ensure_xvfb(log):
     if not candidates:
         return
     for display, sock in candidates:
-        if os.path.exists(sock):
+        if not force and _x_server_alive(sock):
             if display != disp:
                 os.environ["DISPLAY"] = display
                 log("已切换到可用显示：DISPLAY=%s" % display)
             return
+        if os.path.exists(sock):
+            # 残留的套接字文件会让新 Xvfb 启动失败，先清掉
+            try:
+                os.unlink(sock)
+            except Exception:
+                pass
         os.makedirs("/tmp/.X11-unix", exist_ok=True)
         try:
             os.chmod("/tmp/.X11-unix", 0o1777)
         except Exception:
             pass
+        if force:
+            log("强制重启 Xvfb：DISPLAY=%s" % display)
         try:
             with open("/tmp/xvfb.log", "ab") as err_f:
                 proc = subprocess.Popen(
@@ -177,7 +203,7 @@ def ensure_xvfb(log):
             log("未找到 Xvfb，请确认镜像已安装 xvfb")
             return
         for _ in range(100):
-            if os.path.exists(sock):
+            if _x_server_alive(sock):
                 os.environ["DISPLAY"] = display
                 log("Xvfb 已自动恢复：DISPLAY=%s" % display)
                 return
@@ -269,8 +295,8 @@ class ChromeSession:
             m = re.match(r"^:(\d+)", disp)
             if not disp:
                 parts.append("DISPLAY 未设置（Xvfb 没起来）")
-            elif m and not os.path.exists("/tmp/.X11-unix/X" + m.group(1)):
-                parts.append("DISPLAY=%s 对应的 X 套接字不存在（Xvfb 未启动）" % disp)
+            elif m and not _x_server_alive("/tmp/.X11-unix/X" + m.group(1)):
+                parts.append("DISPLAY=%s 对应的 X 套接字无法连接（Xvfb 未运行）" % disp)
         return "；".join(parts)
 
     def start(self):
@@ -331,24 +357,33 @@ class ChromeSession:
         for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy",
                   "DBUS_SESSION_BUS_ADDRESS", "DBUS_SYSTEM_BUS_ADDRESS"):
             child_env.pop(k, None)
-        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._err_f, env=child_env)
-        ws_url = None
-        for _ in range(60):
-            time.sleep(0.25)
-            try:
-                with _direct_opener().open("http://127.0.0.1:%d/json" % self.port, timeout=2) as r:
-                    tabs = json.load(r)
-                for t in tabs:
-                    if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
-                        ws_url = t["webSocketDebuggerUrl"]
+        # Xvfb 可能在两次请求之间被 OOM 杀掉且套接字残留；Chrome 因 Missing X server
+        # 退出时强制重启 Xvfb 再试一次，避免一次显示故障导致求解彻底失败
+        for attempt in range(2):
+            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._err_f, env=child_env)
+            ws_url = None
+            for _ in range(60):
+                time.sleep(0.25)
+                try:
+                    with _direct_opener().open("http://127.0.0.1:%d/json" % self.port, timeout=2) as r:
+                        tabs = json.load(r)
+                    for t in tabs:
+                        if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
+                            ws_url = t["webSocketDebuggerUrl"]
+                            break
+                    if ws_url:
                         break
-                if ws_url:
-                    break
-            except Exception:
-                if self.proc.poll() is not None:
-                    hint = self._err_tail()
-                    raise RuntimeError("Chrome 启动后立即退出（exit=%s）%s" % (
-                        self.proc.returncode, ("：" + hint) if hint else ""))
+                except Exception:
+                    if self.proc.poll() is not None:
+                        hint = self._err_tail()
+                        if attempt == 0 and "Missing X server" in hint:
+                            self.log("Chrome 因 X 显示不可用退出，强制重启 Xvfb 后重试")
+                            ensure_xvfb(self.log, force=True)
+                            break
+                        raise RuntimeError("Chrome 启动后立即退出（exit=%s）%s" % (
+                            self.proc.returncode, ("：" + hint) if hint else ""))
+            if ws_url:
+                break
         if not ws_url:
             raise RuntimeError("Chrome 调试端口未就绪")
         self.ws = _ws_connect_direct(ws_url, timeout=10)
