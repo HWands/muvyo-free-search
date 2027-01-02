@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "hwands.telegram",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "files": {
    "README.md": "d613c770d051b19b9754423aee86c2d7880d4bec1bab574c34522ff7db62fcd8",
-   "encrypted.json": "6d287712a4d08ff21921c2f38437e0c81147d5266b4747f2e7f6a2a110b9e6cc",
-   "manifest.json": "f9ead7b861fc220425da0b55f904890cb02db1e3fcb4230fe02a3db1f400df3a"
+   "encrypted.json": "b0926f30fbaed559a5e81fb7f8352660ae1d7c9b3dcb13a3c9f4f12751505720",
+   "manifest.json": "ac8750f4d1c5e749b0a8ada9716f987a7cdcd13b13cc6e31246791b5a1584585"
   }
  },
- "signature": "dzB2l4L4lpa9Ax0FVfuySIdzFPHa8Sq7RKV18NxiGT65s9HdF3MsB8iumr9qcXOSVgFAJIRML7jfLyNGHrGTBA=="
+ "signature": "LpB/KR5a8AKSy0hvtNXi2u5eiCqcniLCVrwzO3thZdfZuWbueEsTQgMaKlQ0FHo6a1pUnMc7+4Y1qunFK/QECQ=="
 }
